@@ -1,3 +1,5 @@
+const EN = document.documentElement.lang === 'en', T = (ko, en) => (EN ? en : ko);
+const B = EN ? '../' : '';
 const API = 'https://ixixqkqviounmfyphlqv.supabase.co', KEY = 'sb_publishable_FOa5XEADnq9gl5Z2sLHcoA_TtRXDCf8';
 const rpc = async (name, body) => {
   const r = await fetch(`${API}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -12,17 +14,17 @@ const seen = new IntersectionObserver((es) => es.forEach(({ target: v, isInterse
   if (!v.src) v.src = v.dataset.src;
   if (!calm) v.play().catch(() => {});
 }), { threshold: 0.35 });
-const quiet = (v) => { v.muted = true; v.closest('.scr').classList.remove('on'); v.nextElementSibling.textContent = '소리 켜기'; };
+const quiet = (v) => { v.muted = true; v.closest('.scr').classList.remove('on'); v.nextElementSibling.textContent = T('소리 켜기', 'Sound on'); };
 document.querySelectorAll('.scr').forEach((f) => {
   const v = document.createElement('video'), b = document.createElement('button');
-  Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', poster: `v/${f.dataset.v}.jpg` });
-  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.dataset.src = `v/${f.dataset.v}.mp4`;
-  b.type = 'button'; b.textContent = '소리 켜기';
+  Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', poster: `${B}v/${f.dataset.v}.jpg` });
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.dataset.src = `${B}v/${f.dataset.v}.mp4`;
+  b.type = 'button'; b.textContent = T('소리 켜기', 'Sound on');
   b.onclick = () => {
     if (!v.muted) return quiet(v);
     document.querySelectorAll('.scr.on video').forEach(quiet);
     if (!v.src) v.src = v.dataset.src;
-    v.muted = false; v.currentTime = 0; v.play(); f.classList.add('on'); b.textContent = '소리 끄기';
+    v.muted = false; v.currentTime = 0; v.play(); f.classList.add('on'); b.textContent = T('소리 끄기', 'Sound off');
   };
   const w = document.createElement('div'); w.className = 'pic'; w.append(v, b); f.prepend(w); seen.observe(v);
 });
@@ -37,11 +39,12 @@ let wait = null;
 function queue(w) {
   wait = w || wait; if (!wait?.texts) return;
   const box = document.querySelector('[data-wait]'); box.hidden = false; box.classList.toggle('ready', !wait.queue); document.getElementById('waitok').hidden = !wait.queue;
-  box.textContent = wait.texts[document.getElementById('f').elements.product.value];
+  box.textContent = (EN ? wait.texts_en || {} : wait.texts)[document.getElementById('f').elements.product.value];
 }
 
 /* event places left: real numbers from the order table */
 rpc('shop_info', {}).then((d) => {
+  if (EN) { const open = d.en_open || q.has('try'); form.hidden = !open; document.getElementById('soon').hidden = open; if (open) document.querySelectorAll('[data-open]').forEach((e) => { e.textContent = e.dataset.open; }); if (open) queue(d.wait); return; }
   const n = d.detail_left, g = d.extra_left, $ = (i) => document.getElementById(i);
   if (n > 0) { $('dprice').textContent = '50,000원'; $('devent').textContent = `처음 5분 50,000원, 그 뒤 100,000원. 지금 ${n}자리 남았습니다`; $('dhint').textContent = `50,000원 (${n}자리 남음), 그 뒤에는 100,000원`; }
   else { $('devent').textContent = '글자, 사진 정리, 배치 포함'; $('dhint').textContent = '100,000원'; }
@@ -52,18 +55,18 @@ rpc('shop_info', {}).then((d) => {
 /* order form */
 const form = document.getElementById('f'), err = document.getElementById('err'), born = performance.now(), btn = form.querySelector('.go');
 const slots = document.getElementById('slots'), count = document.getElementById('count');
-const NAMES = ['앞', '뒤', '옆', '가까이', '사용하는 모습'], shots = Array(60).fill(null);
+const NAMES = [T('앞', 'Front'), T('뒤', 'Back'), T('옆', 'Side'), T('가까이', 'Close-up'), T('사용하는 모습', 'In use')], shots = Array(60).fill(null);
 /* films start from one photo; GOOD = how many we suggest */
 const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40 }, good = () => GOOD[form.elements.product.value] || 5, need = () => (form.elements.product.value === 'detail10' ? 5 : 1); let picked = false;
 
 const kind = () => {
   const p = form.elements.product.value, film = p.startsWith('film'), short = p === 'film15' || p === 'film45', E = (i) => document.getElementById(i), x = E('extra');
   document.getElementById('stylebox').hidden = !film; if (x) x.hidden = !film;
-  E('plegend').textContent = p === 'detail10' ? '제품 사진 5장 이상 꼭 필요해요' : `제품 사진 1장부터 됩니다. ${good()}장이면 더 좋아요`;
-  E('phint').textContent = '휴대폰 사진도 괜찮아요. 밝은 곳에서, 글자나 필터 없이 찍어 주세요. 여러 장을 한꺼번에 골라도 됩니다.' + (p === 'detail10' ? ' 상세페이지는 10장이면 더 좋습니다.' : ' 짧은 영상도 한 장으로 셉니다. 한 개에 30MB까지, 10개까지입니다.');
-  /* upright is suggested for short films only; for longer ones the customer picks */
+  E('plegend').textContent = p === 'detail10' ? '제품 사진 5장 이상 꼭 필요해요' : T(`제품 사진 1장부터 됩니다. ${good()}장이면 더 좋아요`, `One photo is enough. ${good()} are better`);
+  E('phint').textContent = T('휴대폰 사진도 괜찮아요. 밝은 곳에서, 글자나 필터 없이 찍어 주세요. 여러 장을 한꺼번에 골라도 됩니다.', 'Phone photos are fine. Take them in good light, without text or filters. You can choose several at once.') + (p === 'detail10' ? ' 상세페이지는 10장이면 더 좋습니다.' : T(' 짧은 영상도 한 장으로 셉니다. 한 개에 30MB까지, 10개까지입니다.', ' A short clip counts as one photo: up to 30 MB each, up to 10 clips.'));
+  /* upright is suggested for short videos only; for longer ones the customer picks */
   E('sizebox').hidden = p === 'detail10'; E('rec').hidden = !short;
-  E('sizehint').textContent = short ? '쇼츠와 릴스에 올리는 짧은 영상은 세로를 추천합니다.' : '올릴 곳에 맞는 크기를 골라 주세요.';
+  E('sizehint').textContent = short ? T('쇼츠와 릴스에 올리는 짧은 영상은 세로를 추천합니다.', 'For Shorts, Reels and TikTok we suggest vertical.') : T('올릴 곳에 맞는 크기를 골라 주세요.', 'Choose the shape that fits where you will post it.');
   if (!picked) for (const r of form.elements.size) r.checked = short && r.value === '1080x1920';
   E('own').hidden = form.elements.size.value !== 'own'; draw();
   queue();
@@ -86,35 +89,35 @@ function draw() {
   slots.replaceChildren(); const n = have(), m = need(), clips = form.elements.product.value !== 'detail10', tiles = Math.min(60, Math.max(5, shots.findLastIndex(Boolean) + 2));
   for (let i = 0; i < tiles; i++) {
     const l = document.createElement('label'), t = document.createElement('span'), inp = document.createElement('input');
-    l.className = 'slot' + (shots[i] ? ' has' : '') + (i > 4 ? ' more' : ''); t.textContent = NAMES[i] || (shots[i] ? `${i + 1}번째` : '더 넣기') ;
-    Object.assign(inp, { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' + (clips ? ',video/mp4,video/quicktime' : '') }); inp.setAttribute('aria-label', `제품 사진 ${t.textContent}`);
+    l.className = 'slot' + (shots[i] ? ' has' : '') + (i > 4 ? ' more' : ''); t.textContent = NAMES[i] || (shots[i] ? T(`${i + 1}번째`, `No. ${i + 1}`) : T('더 넣기', 'Add more')) ;
+    Object.assign(inp, { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' + (clips ? ',video/mp4,video/quicktime' : '') }); inp.setAttribute('aria-label', T(`제품 사진 ${t.textContent}`, `Photo: ${t.textContent}`));
     inp.onchange = () => put(i, [...inp.files]);
     if (shots[i]) { const v = shots[i].clip, im = document.createElement(v ? 'video' : 'img'); if (v) Object.assign(im, { muted: true, playsInline: true, preload: 'metadata' }); else im.alt = ''; im.src = shots[i].url + (v ? '#t=0.1' : ''); l.append(im); }
     l.append(t, inp); slots.append(l);
   }
-  count.textContent = n < m ? (n ? `${n}장 골랐습니다. ${m - n}장이 더 필요해요.` : `아직 고른 사진이 없습니다. ${m}장은 꼭 필요해요.`) : n < good() && clips ? `${n}장 골랐습니다. 이대로 신청하셔도 됩니다. 사진이 적으면 글자, 배경, 움직임을 더 많이 쓰고, 사진에 안 보이는 쪽은 지어내지 않아요.` : `${n}장 골랐습니다.`;
+  count.textContent = EN ? (n ? `${n} chosen.${n < good() ? ' You can send your request like this. With fewer photos we use more text, backgrounds and motion, and we never invent a side the photo does not show.' : ''}` : 'No photo chosen yet. We need at least one.') : n < m ? (n ? `${n}장 골랐습니다. ${m - n}장이 더 필요해요.` : `아직 고른 사진이 없습니다. ${m}장은 꼭 필요해요.`) : n < good() && clips ? `${n}장 골랐습니다. 이대로 신청하셔도 됩니다. 사진이 적으면 글자, 배경, 움직임을 더 많이 쓰고, 사진에 안 보이는 쪽은 지어내지 않아요.` : `${n}장 골랐습니다.`;
 }
 async function put(at, files) {
-  err.textContent = ''; btn.disabled = true; count.textContent = '사진을 불러오고 있습니다.';
+  err.textContent = ''; btn.disabled = true; count.textContent = T('사진을 불러오고 있습니다.', 'Loading your photos.');
   for (const f of files) {
     let i = at; if (f !== files[0] || i < 0) i = shots.indexOf(null);
-    if (i < 0) { err.textContent = '사진은 60장까지 보낼 수 있습니다.'; break; }
+    if (i < 0) { err.textContent = T('사진은 60장까지 보낼 수 있습니다.', 'You can send up to 60 photos.'); break; }
     if (/^video\//.test(f.type) || /\.(mp4|mov)$/i.test(f.name)) {
-      const no = form.elements.product.value === 'detail10' ? '상세페이지에는 사진만 보낼 수 있습니다.' : !/\.(mp4|mov)$/i.test(f.name) ? `${f.name} 영상은 받을 수 없습니다. MP4나 MOV로 보내 주세요.` : f.size > 30 * 1048576 ? `${f.name} 영상이 30MB를 넘습니다. 더 짧게 잘라서 골라 주세요.` : shots.filter((s) => s?.clip).length >= 10 ? '짧은 영상은 10개까지 보낼 수 있습니다.' : '';
+      const no = form.elements.product.value === 'detail10' ? '상세페이지에는 사진만 보낼 수 있습니다.' : !/\.(mp4|mov)$/i.test(f.name) ? T(`${f.name} 영상은 받을 수 없습니다. MP4나 MOV로 보내 주세요.`, `We cannot take ${f.name}. Please send MP4 or MOV.`) : f.size > 30 * 1048576 ? T(`${f.name} 영상이 30MB를 넘습니다. 더 짧게 잘라서 골라 주세요.`, `${f.name} is over 30 MB. Please trim it and choose it again.`) : shots.filter((s) => s?.clip).length >= 10 ? T('짧은 영상은 10개까지 보낼 수 있습니다.', 'You can send up to 10 clips.') : '';
       if (no) err.textContent = no; else shots[i] = { blob: f, clip: true, url: URL.createObjectURL(f) };
       continue;
     }
-    try { const blob = await shrink(f); shots[i] = { blob, url: URL.createObjectURL(blob) }; } catch { err.textContent = `${f.name} 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 다시 골라 주세요.`; }
+    try { const blob = await shrink(f); shots[i] = { blob, url: URL.createObjectURL(blob) }; } catch { err.textContent = T(`${f.name} 사진은 열 수 없습니다. JPG나 PNG로 바꿔서 다시 골라 주세요.`, `We cannot open ${f.name}. Please save it as JPG or PNG and choose it again.`); }
   }
   btn.disabled = false; draw();
 }
 kind();
 
 const SAY = {
-  photos: '제품 사진이 모자라요. 영상은 1장, 상세페이지는 5장부터입니다.', size: '영상 크기를 골라 주세요. 직접 입력은 240부터 3840까지, 짝수로 적어 주세요.', product: '가격표가 바뀌었습니다. 화면을 새로 고친 뒤 다시 골라 주세요.', shop: '이름 또는 가게 이름을 적어 주세요.', email: '메일 주소를 확인해 주세요. 그림과 영상을 이 주소로 보내 드립니다.', product_url: '제품 주소를 확인해 주세요. 없으면 비워 두세요.',
-  nogo: '받지 않는 작업이 아닌지 확인하고 눌러 주세요.', rights: '보내는 사진을 써도 되는지 확인하고 눌러 주세요.', agree: '개인정보 안내에 동의해야 접수할 수 있습니다.',
-  wait: '지금은 순서를 기다리셔야 합니다. 안내를 읽고 확인을 눌러 주세요.',
-  rate: '짧은 시간에 여러 번 접수되었습니다. 한 시간 뒤에 다시 보내 주세요.', spam: '접수가 너무 빨리 눌렸습니다. 몇 초 뒤에 다시 눌러 주세요.',
+  photos: T('제품 사진이 모자라요. 영상은 1장, 상세페이지는 5장부터입니다.', 'Please add at least one photo.'), size: T('영상 크기를 골라 주세요. 직접 입력은 240부터 3840까지, 짝수로 적어 주세요.', 'Please choose a shape. Your own size must be even numbers from 240 to 3840.'), product: T('가격표가 바뀌었습니다. 화면을 새로 고친 뒤 다시 골라 주세요.', 'Our price list has changed. Please reload the page and choose again.'), shop: T('이름 또는 가게 이름을 적어 주세요.', 'Please write your name or shop name.'), email: T('메일 주소를 확인해 주세요. 그림과 영상을 이 주소로 보내 드립니다.', 'Please check your email address. We send your scenes and video there.'), product_url: T('제품 주소를 확인해 주세요. 없으면 비워 두세요.', 'Please check the link, or leave it empty.'),
+  nogo: T('받지 않는 작업이 아닌지 확인하고 눌러 주세요.', 'Please confirm that your video is not on the list of work we do not take.'), rights: T('보내는 사진을 써도 되는지 확인하고 눌러 주세요.', 'Please confirm that we may use the photos you send.'), agree: T('개인정보 안내에 동의해야 접수할 수 있습니다.', 'We need your OK to the privacy note to take your request.'),
+  wait: T('지금은 순서를 기다리셔야 합니다. 안내를 읽고 확인을 눌러 주세요.', 'There is a waiting line right now. Please read the note and tick the box.'),
+  rate: T('짧은 시간에 여러 번 접수되었습니다. 한 시간 뒤에 다시 보내 주세요.', 'We got several requests in a short time. Please try again in an hour.'), spam: T('접수가 너무 빨리 눌렸습니다. 몇 초 뒤에 다시 눌러 주세요.', 'That was very quick. Please press again in a few seconds.'), closed: 'We are not taking orders on this page yet.',
 };
 form.addEventListener('submit', async (e) => {
   e.preventDefault(); err.textContent = '';
@@ -124,28 +127,28 @@ form.addEventListener('submit', async (e) => {
   if (own) d.size = `${w}x${h}`;
   if (d.product === 'detail10') { d.size = ''; if (pics.some((s) => s.clip)) { err.textContent = '상세페이지에는 사진만 보낼 수 있습니다. 영상이 든 칸을 사진으로 바꿔 주세요.'; return; } }
   const bad = d.product !== 'detail10' && (own ? !px(w) || !px(h) : !d.size) ? 'size' : pics.length < m ? 'photos' : d.product_url && !/^https?:\/\/[^\s/]+\.\S+$/i.test(d.product_url) ? 'product_url' : !d.shop.trim() ? 'shop' : !/^\S+@\S+\.[a-z]{2,}$/i.test(d.email.trim()) ? 'email' : ['nogo', 'rights', 'agree'].find((x) => d[x] !== '1') || (!document.getElementById('waitok').hidden && d.wait_ok !== '1' ? 'wait' : '');
-  if (bad) { err.textContent = bad === 'photos' ? `제품 사진이 ${m - pics.length}장 더 필요해요.` : SAY[bad]; (bad === 'size' ? (own ? form.elements.size_w : form.elements.size[0]) : bad === 'photos' ? slots.querySelector('.slot:not(.has) input') : form.elements[bad === 'wait' ? 'wait_ok' : bad]).focus(); return; }
+  if (bad) { err.textContent = bad === 'photos' ? T(`제품 사진이 ${m - pics.length}장 더 필요해요.`, 'Please add at least one photo.') : SAY[bad]; (bad === 'size' ? (own ? form.elements.size_w : form.elements.size[0]) : bad === 'photos' ? slots.querySelector('.slot:not(.has) input') : form.elements[bad === 'wait' ? 'wait_ok' : bad]).focus(); return; }
   if (!d.product.startsWith('film')) { delete d.extra; d.style = ''; }
-  btn.disabled = true; btn.textContent = '보내는 중';
+  btn.disabled = true; btn.textContent = T('보내는 중', 'Sending');
   try {
-    const r = await rpc('submit_order', { p: { ...d, kinds: pics.map((s) => (s.clip ? 'v' : 'j')).join(''), files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
+    const r = await rpc('submit_order', { p: { ...d, lang: EN ? 'en' : 'ko', kinds: pics.map((s) => (s.clip ? 'v' : 'j')).join(''), files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
     if (r.wait) queue(r.wait);
-    if (!r.ok) { err.textContent = SAY[r.error] || '접수하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
+    if (!r.ok) { err.textContent = SAY[r.error] || T('접수하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 'That did not go through. Please try again in a moment.'); return; }
     let lost = 0, sent = 0; const rest = [...pics.entries()];
     const line = async () => {
       for (let one; (one = rest.shift());) {
         const [i, { blob, clip }] = one, kind = clip ? 'video/mp4' : 'image/jpeg';
         const send = () => fetch(`${API}/storage/v1/object/order-files/${r.id}/${i + 1}.${clip ? 'mp4' : 'jpg'}`, { method: 'POST', headers: { apikey: KEY, 'content-type': kind }, body: clip ? new Blob([blob], { type: kind }) : blob }).then((x) => x.ok, () => false);
         if (!(await send()) && !(await send())) lost++;
-        btn.textContent = `사진 보내는 중 ${++sent}/${pics.length}`;
+        btn.textContent = `${T('사진 보내는 중', 'Sending photos')} ${++sent}/${pics.length}`;
       }
     };
-    btn.textContent = `사진 보내는 중 0/${pics.length}`; await Promise.all([line(), line(), line()]);
+    btn.textContent = `${T('사진 보내는 중', 'Sending photos')} 0/${pics.length}`; await Promise.all([line(), line(), line()]);
     const box = document.getElementById('done'), h = document.createElement('b'), p = document.createElement('p'), l = document.createElement('p'), a = document.createElement('a');
-    h.append('접수됐어요', document.createElement('br'), `접수번호 ${r.no}`);
-    p.textContent = lost ? `내용은 들어왔지만 사진 ${lost}장이 전송되지 않았습니다. 필요한 사진은 내 주문 화면에서 다시 받겠습니다.` : '사진을 보고 장면 그림을 만들어 메일로 알려 드립니다. 메일이 안 보이면 스팸함도 봐 주세요.';
-    a.href = `p/#${r.token}`; a.className = 'pick'; a.textContent = '내 주문 보기'; l.append(a, ' 이 주소를 저장해 두면 언제든 볼 수 있습니다.');
+    h.append(T('접수됐어요', 'We got your request'), document.createElement('br'), `${T('접수번호', 'Order number')} ${r.no}`);
+    p.textContent = lost ? T(`내용은 들어왔지만 사진 ${lost}장이 전송되지 않았습니다. 필요한 사진은 내 주문 화면에서 다시 받겠습니다.`, `Your text arrived, but ${lost} photo(s) did not. If we need them, you can add them on your order page.`) : T('사진을 보고 장면 그림을 만들어 메일로 알려 드립니다. 메일이 안 보이면 스팸함도 봐 주세요.', 'We look at your photos, draw your scenes and mail you. If you do not see our mail, please check your spam folder.');
+    a.href = `p/#${r.token}`; a.className = 'pick'; a.textContent = T('내 주문 보기', 'See my order'); l.append(a, T(' 이 주소를 저장해 두면 언제든 볼 수 있습니다.', ' Save this address and you can come back any time.'));
     box.replaceChildren(h, p, l); form.hidden = true; box.hidden = false; box.focus();
-  } catch { err.textContent = '인터넷 연결이 끊겼거나 접수 창구가 응답하지 않습니다. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'; }
-  finally { btn.disabled = false; btn.textContent = '신청하기'; }
+  } catch { err.textContent = T('인터넷 연결이 끊겼거나 접수 창구가 응답하지 않습니다. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.', 'The connection was lost or our server did not answer. What you wrote is still here, so please press again in a moment.'); }
+  finally { btn.disabled = false; btn.textContent = T('신청하기', 'Send my request'); }
 });
