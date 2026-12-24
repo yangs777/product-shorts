@@ -33,13 +33,11 @@ const src = q.get('from') || (q.get('n_media') ? 'ad' : '') || q.get('utm_source
 if (!sessionStorage.src) { sessionStorage.src = src + (kw ? ' | ' + kw : ''); rpc('hit', { src, kw }).catch(() => {}); }
 
 /* order queue: shown and agreed to before ordering, text comes from the shop's own order list */
-function queue(text) {
-  const on = !!text, box = document.querySelector('[data-wait]'); box.hidden = document.getElementById('waitok').hidden = !on; box.textContent = text || '';
-}
-
-/* today's places are taken: said before the form, the form stays closed */
-function full(text) {
-  if (!text) return; const box = document.querySelector('[data-full]'); box.hidden = false; box.textContent = text; document.getElementById('f').hidden = true;
+let wait = null;
+function queue(w) {
+  wait = w || wait; if (!wait?.texts) return;
+  const box = document.querySelector('[data-wait]'); box.hidden = false; box.classList.toggle('ready', !wait.queue); document.getElementById('waitok').hidden = !wait.queue;
+  box.textContent = wait.texts[document.getElementById('f').elements.product.value];
 }
 
 /* event places left: real numbers from the order table */
@@ -48,7 +46,7 @@ rpc('shop_info', {}).then((d) => {
   if (n > 0) { $('dprice').textContent = '50,000원'; $('devent').textContent = `처음 5분 50,000원, 그 뒤 100,000원. 지금 ${n}자리 남았습니다`; $('dhint').textContent = `50,000원 (${n}자리 남음), 그 뒤에는 100,000원`; }
   else { $('devent').textContent = '글자, 사진 정리, 배치 포함'; $('dhint').textContent = '100,000원'; }
   if (g > 0) $('giftleft').textContent = `먼저 신청하는 10분까지, 지금 ${g}자리 남았습니다.`; else { $('gift').remove(); $('extra').remove(); }
-  queue(d.wait); full(d.full);
+  queue(d.wait);
 }).catch(() => {});
 
 /* order form */
@@ -60,6 +58,7 @@ const kind = () => {
   const p = form.elements.product.value, film = p === 'film15' || p === 'film30', x = document.getElementById('extra');
   document.getElementById('stylebox').hidden = !film; if (x) x.hidden = !film;
   document.getElementById('phint').textContent = '휴대폰 사진도 괜찮아요. 밝은 곳에서, 글자나 필터 없이 찍어 주세요. 여러 장을 한꺼번에 골라도 됩니다.' + (p === 'detail10' ? ' 상세페이지는 10장이면 더 좋습니다.' : '');
+  queue();
 };
 form.addEventListener('change', (e) => { if (e.target.name === 'product') kind(); });
 document.querySelectorAll('[data-pick],[data-product]').forEach((a) => a.addEventListener('click', () => {
@@ -115,7 +114,6 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await rpc('submit_order', { p: { ...d, files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
     if (r.wait) queue(r.wait);
-    if (r.full) { full(r.full); document.querySelector('[data-full]').scrollIntoView({ block: 'center' }); return; }
     if (!r.ok) { err.textContent = SAY[r.error] || '접수하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
     let lost = 0;
     for (const [i, { blob }] of pics.entries()) {
