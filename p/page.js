@@ -38,7 +38,7 @@ function okForm(act, button, fields, pick, wrong) {
   f.onsubmit = async (ev) => {
     ev.preventDefault(); if (busy) return; const p = pick(f); if (!p) { e.textContent = wrong; return; }
     busy = go.disabled = true;
-    try { const d = await rpc('page_act', { k, act, p }); if (d.ok) { await load(); scrollTo(0, 0); } else e.textContent = '이미 처리되었습니다. 화면을 새로 고쳐 주세요.'; }
+    try { const d = await rpc('page_act', { k, act, p }); if (d.ok) { await load(); scrollTo(0, 0); } else e.textContent = d.error === 'wait' ? '그사이 기다리는 순서가 생겼습니다. 화면을 새로 고쳐 확인해 주세요.' : '이미 처리되었습니다. 화면을 새로 고쳐 주세요.'; }
     catch { e.textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; } finally { busy = go.disabled = false; }
   };
   return f;
@@ -58,8 +58,9 @@ const VIEW = {
     if (st.note) b.push(el('p', { className: 'memo' }, st.note));
     if (d.price) b.push(okForm('story_ok', '이대로 만들어 주세요', [el('p', { className: 'sum' }, `${WHAT[d.product]}, `, el('b', {}, won(d.price)), d.extra ? ' (상세페이지 그림 5장 무료 포함)' : ''),
       el('label', {}, '입금하실 분 이름', el('span', { className: 'hint' }, '통장에 찍힐 이름을 똑같이 적어 주세요. 누르면 입금 안내를 메일로 보내 드립니다.'), el('input', { type: 'text', name: 'payer', maxLength: 30, autocomplete: 'name' })),
-      el('p', { className: 'hint' }, '만들기 시작하기 전에는 언제든 취소할 수 있고 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기'))],
-      (f) => f.elements.payer.value.trim() && { payer: f.elements.payer.value.trim() }, '입금하실 분 이름을 적어 주세요.'));
+      el('p', { className: 'hint' }, '만들기 시작하기 전에는 언제든 취소할 수 있고 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기')),
+      ...(d.wait ? [el('p', { className: 'wait' }, d.wait), el('label', { className: 'agree' }, el('input', { type: 'checkbox', name: 'wait_ok' }), el('span', {}, '순서와 시작 예상일을 확인했고, 기다리겠습니다.'))] : [])],
+      (f) => f.elements.payer.value.trim() && (!d.wait || f.elements.wait_ok.checked) && { payer: f.elements.payer.value.trim(), wait_ok: d.wait ? '1' : '0' }, d.wait ? '입금하실 분 이름을 적고, 기다리는 순서를 확인해 주세요.' : '입금하실 분 이름을 적어 주세요.'));
     if (d.story_left > 0) b.push(fixForm('story_fix', '고치고 싶어요')); else b.push(el('p', { className: 'note' }, '그림은 한 번 고쳤습니다. 더 바꾸고 싶으면 받은 메일에 답장해 주세요.'));
     return b;
   },

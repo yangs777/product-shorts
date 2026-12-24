@@ -32,12 +32,18 @@ const q = new URLSearchParams(location.search), host = document.referrer && new 
 const src = q.get('from') || (q.get('n_media') ? 'ad' : '') || q.get('utm_source') || (host && host !== location.hostname ? host : '') || 'direct', kw = q.get('n_query') || q.get('n_keyword') || q.get('utm_term') || '';
 if (!sessionStorage.src) { sessionStorage.src = src + (kw ? ' | ' + kw : ''); rpc('hit', { src, kw }).catch(() => {}); }
 
+/* order queue: shown and agreed to before ordering, text comes from the shop's own order list */
+function queue(text) {
+  const on = !!text, box = document.querySelector('[data-wait]'); box.hidden = document.getElementById('waitok').hidden = !on; box.textContent = text || '';
+}
+
 /* event places left: real numbers from the order table */
 rpc('shop_info', {}).then((d) => {
   const n = d.detail_left, g = d.extra_left, $ = (i) => document.getElementById(i);
-  if (n > 0) { $('dprice').innerHTML = '<s>100,000원</s>50,000원'; $('devent').textContent = `먼저 신청하는 5분까지, 지금 ${n}자리 남았습니다`; $('dhint').textContent = `50,000원 (${n}자리 남음), 그 뒤에는 100,000원`; }
+  if (n > 0) { $('dprice').textContent = '50,000원'; $('devent').textContent = `처음 5분 50,000원, 그 뒤 100,000원. 지금 ${n}자리 남았습니다`; $('dhint').textContent = `50,000원 (${n}자리 남음), 그 뒤에는 100,000원`; }
   else { $('devent').textContent = '글자, 사진 정리, 배치 포함'; $('dhint').textContent = '100,000원'; }
   if (g > 0) $('giftleft').textContent = `먼저 신청하는 10분까지, 지금 ${g}자리 남았습니다.`; else { $('gift').remove(); $('extra').remove(); }
+  queue(d.wait);
 }).catch(() => {});
 
 /* order form */
@@ -90,18 +96,20 @@ draw(); kind();
 const SAY = {
   photos: '제품 사진이 5장 이상 필요해요.', shop: '이름 또는 가게 이름을 적어 주세요.', email: '메일 주소를 확인해 주세요. 그림과 영상을 이 주소로 보내 드립니다.', product_url: '제품 주소를 확인해 주세요. 없으면 비워 두세요.',
   nogo: '받지 않는 작업이 아닌지 확인하고 눌러 주세요.', rights: '보내는 사진을 써도 되는지 확인하고 눌러 주세요.', agree: '개인정보 안내에 동의해야 접수할 수 있습니다.',
+  wait: '지금은 순서를 기다리셔야 합니다. 안내를 읽고 확인을 눌러 주세요.',
   rate: '짧은 시간에 여러 번 접수되었습니다. 한 시간 뒤에 다시 보내 주세요.', spam: '접수가 너무 빨리 눌렸습니다. 몇 초 뒤에 다시 눌러 주세요.',
 };
 form.addEventListener('submit', async (e) => {
   e.preventDefault(); err.textContent = '';
   const d = Object.fromEntries(new FormData(form)), pics = shots.filter(Boolean); d.product_url = d.product_url.trim();
   if (d.product_url && !/^https?:\/\//i.test(d.product_url)) d.product_url = 'https://' + d.product_url;
-  const bad = pics.length < 5 ? 'photos' : d.product_url && !/^https?:\/\/[^\s/]+\.\S+$/i.test(d.product_url) ? 'product_url' : !d.shop.trim() ? 'shop' : !/^\S+@\S+\.[a-z]{2,}$/i.test(d.email.trim()) ? 'email' : ['nogo', 'rights', 'agree'].find((x) => d[x] !== '1') || '';
-  if (bad) { err.textContent = bad === 'photos' ? `제품 사진이 ${5 - pics.length}장 더 필요해요.` : SAY[bad]; (bad === 'photos' ? slots.querySelector('.slot:not(.has) input') : form.elements[bad]).focus(); return; }
+  const bad = pics.length < 5 ? 'photos' : d.product_url && !/^https?:\/\/[^\s/]+\.\S+$/i.test(d.product_url) ? 'product_url' : !d.shop.trim() ? 'shop' : !/^\S+@\S+\.[a-z]{2,}$/i.test(d.email.trim()) ? 'email' : ['nogo', 'rights', 'agree'].find((x) => d[x] !== '1') || (!document.getElementById('waitok').hidden && d.wait_ok !== '1' ? 'wait' : '');
+  if (bad) { err.textContent = bad === 'photos' ? `제품 사진이 ${5 - pics.length}장 더 필요해요.` : SAY[bad]; (bad === 'photos' ? slots.querySelector('.slot:not(.has) input') : form.elements[bad === 'wait' ? 'wait_ok' : bad]).focus(); return; }
   if (!/^film/.test(d.product)) { delete d.extra; d.style = ''; }
   btn.disabled = true; btn.textContent = '보내는 중';
   try {
     const r = await rpc('submit_order', { p: { ...d, files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
+    if (r.wait) queue(r.wait);
     if (!r.ok) { err.textContent = SAY[r.error] || '접수하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
     let lost = 0;
     for (const [i, { blob }] of pics.entries()) {
