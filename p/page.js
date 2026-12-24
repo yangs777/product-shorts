@@ -76,7 +76,7 @@ const VIEW = {
       try { await navigator.clipboard.writeText(d.pay.num); ok = true; } catch { num.hidden = false; getSelection().selectAllChildren(num); try { ok = document.execCommand('copy'); } catch { /* the number stays selected */ } if (ok) num.hidden = true; }
       msg.textContent = ok ? '계좌번호를 복사했어요' : '아래 번호를 길게 눌러 복사해 주세요'; msg.classList.add('on'); clearTimeout(t); t = setTimeout(() => msg.classList.remove('on'), 2500);
     };
-    return [card, el('p', { className: 'hint' }, '그림을 누르면 계좌번호가 복사돼요'), num];
+    return [card, el('p', { className: 'tapline' }, '그림을 누르면 계좌번호가 복사돼요'), num];
   },
   paid: (d) => say('입금을 확인했습니다. 만들고 있습니다', d.due ? `${day(d.due)}까지 미리보기를 보내 드립니다.` : '미리보기가 준비되면 메일로 알려 드립니다.'),
   draft(d) {
