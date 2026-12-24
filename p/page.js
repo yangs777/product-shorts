@@ -120,7 +120,6 @@ const VIEW = {
   refused: () => say('이번 작업은 맡기 어렵습니다', '자세한 내용은 메일로 알려 드렸습니다. 내실 돈은 없습니다.'),
   cancelled: () => say('취소된 주문입니다', '다시 만들고 싶으면 새로 신청해 주세요.'),
 };
-VIEW.taken = VIEW.new;
 
 async function load() {
   let d; try { d = await rpc('page_get', { k }); } catch { return say('주문을 불러오지 못했습니다', '인터넷 연결을 확인하고 새로 고침해 주세요.'); }
