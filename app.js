@@ -53,12 +53,13 @@ rpc('shop_info', {}).then((d) => {
 const form = document.getElementById('f'), err = document.getElementById('err'), born = performance.now(), btn = form.querySelector('.go');
 const slots = document.getElementById('slots'), count = document.getElementById('count');
 const NAMES = ['앞', '뒤', '옆', '가까이', '사용하는 모습'], shots = Array(60).fill(null);
-const NEED = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40 }, need = () => NEED[form.elements.product.value] || 5; let picked = false;
+/* films start from one photo; GOOD = how many we suggest */
+const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40 }, good = () => GOOD[form.elements.product.value] || 5, need = () => (form.elements.product.value === 'detail10' ? 5 : 1); let picked = false;
 
 const kind = () => {
   const p = form.elements.product.value, film = p.startsWith('film'), short = p === 'film15' || p === 'film45', E = (i) => document.getElementById(i), x = E('extra');
   document.getElementById('stylebox').hidden = !film; if (x) x.hidden = !film;
-  E('plegend').textContent = `제품 사진 ${need()}장 이상 꼭 필요해요`;
+  E('plegend').textContent = p === 'detail10' ? '제품 사진 5장 이상 꼭 필요해요' : `제품 사진 1장부터 됩니다. ${good()}장이면 더 좋아요`;
   E('phint').textContent = '휴대폰 사진도 괜찮아요. 밝은 곳에서, 글자나 필터 없이 찍어 주세요. 여러 장을 한꺼번에 골라도 됩니다.' + (p === 'detail10' ? ' 상세페이지는 10장이면 더 좋습니다.' : ' 짧은 영상도 한 장으로 셉니다. 한 개에 30MB까지, 10개까지입니다.');
   /* upright is suggested for short films only; for longer ones the customer picks */
   E('sizebox').hidden = p === 'detail10'; E('rec').hidden = !short;
@@ -91,7 +92,7 @@ function draw() {
     if (shots[i]) { const v = shots[i].clip, im = document.createElement(v ? 'video' : 'img'); if (v) Object.assign(im, { muted: true, playsInline: true, preload: 'metadata' }); else im.alt = ''; im.src = shots[i].url + (v ? '#t=0.1' : ''); l.append(im); }
     l.append(t, inp); slots.append(l);
   }
-  count.textContent = n >= m ? `${n}장 골랐습니다.` : `${n}장 골랐습니다. ${m - n}장이 더 필요해요.`;
+  count.textContent = n < m ? (n ? `${n}장 골랐습니다. ${m - n}장이 더 필요해요.` : `아직 고른 사진이 없습니다. ${m}장은 꼭 필요해요.`) : n < good() && clips ? `${n}장 골랐습니다. 이대로 신청하셔도 됩니다. 사진이 적으면 글자, 배경, 움직임을 더 많이 쓰고, 사진에 안 보이는 쪽은 지어내지 않아요.` : `${n}장 골랐습니다.`;
 }
 async function put(at, files) {
   err.textContent = ''; btn.disabled = true; count.textContent = '사진을 불러오고 있습니다.';
@@ -110,7 +111,7 @@ async function put(at, files) {
 kind();
 
 const SAY = {
-  photos: '제품 사진이 모자라요. 필요한 장수를 확인해 주세요.', size: '영상 크기를 골라 주세요. 직접 입력은 240부터 3840까지, 짝수로 적어 주세요.', product: '가격표가 바뀌었습니다. 화면을 새로 고친 뒤 다시 골라 주세요.', shop: '이름 또는 가게 이름을 적어 주세요.', email: '메일 주소를 확인해 주세요. 그림과 영상을 이 주소로 보내 드립니다.', product_url: '제품 주소를 확인해 주세요. 없으면 비워 두세요.',
+  photos: '제품 사진이 모자라요. 영상은 1장, 상세페이지는 5장부터입니다.', size: '영상 크기를 골라 주세요. 직접 입력은 240부터 3840까지, 짝수로 적어 주세요.', product: '가격표가 바뀌었습니다. 화면을 새로 고친 뒤 다시 골라 주세요.', shop: '이름 또는 가게 이름을 적어 주세요.', email: '메일 주소를 확인해 주세요. 그림과 영상을 이 주소로 보내 드립니다.', product_url: '제품 주소를 확인해 주세요. 없으면 비워 두세요.',
   nogo: '받지 않는 작업이 아닌지 확인하고 눌러 주세요.', rights: '보내는 사진을 써도 되는지 확인하고 눌러 주세요.', agree: '개인정보 안내에 동의해야 접수할 수 있습니다.',
   wait: '지금은 순서를 기다리셔야 합니다. 안내를 읽고 확인을 눌러 주세요.',
   rate: '짧은 시간에 여러 번 접수되었습니다. 한 시간 뒤에 다시 보내 주세요.', spam: '접수가 너무 빨리 눌렸습니다. 몇 초 뒤에 다시 눌러 주세요.',

@@ -65,17 +65,17 @@ function joined(urls, name) {
   return el('div', { className: 'joined' }, go, msg);
 }
 
-/* everything agreed on, right above the button. DAYS and OFF: same as config.json and shop.py */
-const DAYS = { film15: 3, film45: 5, film120: 7, film180: 7, film300: 10, detail10: 5, story3d: 7 }, OFF = ['12-25', '1-1', '2-8', '2-9', '3-1'];
+/* everything agreed on, right above the button. DAYS: same as config.json, weekends count */
+const DAYS = { film15: 1, film45: 2, film120: 3, film180: 3, film300: 5, detail10: 2, story3d: 7 };
 const iso = (t) => `${+t.slice(5, 7)}월 ${+t.slice(8, 10)}일`;
-const workday = (n) => { const t = new Date(); while (n) { t.setDate(t.getDate() + 1); if (t.getDay() % 6 && !OFF.includes(`${t.getMonth() + 1}-${t.getDate()}`)) n--; } return t; };
+const later = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t; };
 function summary(d) {
   const film = d.product !== 'detail10', n = DAYS[d.product], row = (a, ...b) => el('div', {}, el('dt', {}, a), el('dd', {}, ...b));
   return el('dl', { className: 'terms sumup' },
     row('만들 것', film ? `${WHAT[d.product]} 1편${d.size ? `, ${sizeKo(d.size)}` : ''}` : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
     row('금액', el('b', {}, won(d.price))),
     row('고칠 수 있는 것', film ? '글자, 사진, 색, 음악, 장면 순서를 2번까지 고칩니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.' : '글자, 사진, 색, 배치를 2번까지 고칩니다. 다른 제품으로 바꾸면 새 주문입니다.', d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
-    row('미리보기 날짜', d.wait?.queue ? `예상 ${iso(d.wait.new[d.product].preview)}. 순서가 되어 만들기 시작한 날부터 영업일 ${n}일 안에 보내 드립니다.` : `입금 확인 뒤 영업일 ${n}일. 오늘 입금이 확인되면 ${day(workday(n))}까지입니다.`),
+    row('미리보기 날짜', d.wait?.queue ? `예상 ${iso(d.wait.new[d.product].preview)}. 순서가 되어 만들기 시작하면 늦어도 ${n}일 안에 보내 드립니다.` : `입금을 확인하고 늦어도 ${n}일 안. 오늘 확인되면 ${day(later(n))}까지입니다. 주말도 똑같이 셉니다.`),
     row('들어 있지 않은 것', '촬영, 모델, 성우 목소리, 채널에 대신 올리는 일. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기')),
     row('환불', '만들기 시작하기 전에는 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다.'),
     row('입금 기한', '확정하고 3일입니다. 지나면 맡아 둔 자리를 풉니다.'));
