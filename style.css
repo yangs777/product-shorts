@@ -84,7 +84,7 @@ a{color:inherit;text-underline-offset:4px}
 .price li{padding:12px 0;border-top:1px solid var(--rule)}
 
 .steps{counter-reset:s;list-style:none;margin:38px 0 0;padding:0;display:grid;gap:26px}
-.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:6px 14px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:6px 14px;align-content:start}
 .steps li::before{content:counter(s);font:400 34px/1 var(--display);color:var(--stamp);grid-row:span 2}
 .steps p{color:var(--soft)}
 
