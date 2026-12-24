@@ -37,13 +37,18 @@ function queue(text) {
   const on = !!text, box = document.querySelector('[data-wait]'); box.hidden = document.getElementById('waitok').hidden = !on; box.textContent = text || '';
 }
 
+/* today's places are taken: said before the form, the form stays closed */
+function full(text) {
+  if (!text) return; const box = document.querySelector('[data-full]'); box.hidden = false; box.textContent = text; document.getElementById('f').hidden = true;
+}
+
 /* event places left: real numbers from the order table */
 rpc('shop_info', {}).then((d) => {
   const n = d.detail_left, g = d.extra_left, $ = (i) => document.getElementById(i);
   if (n > 0) { $('dprice').textContent = '50,000원'; $('devent').textContent = `처음 5분 50,000원, 그 뒤 100,000원. 지금 ${n}자리 남았습니다`; $('dhint').textContent = `50,000원 (${n}자리 남음), 그 뒤에는 100,000원`; }
   else { $('devent').textContent = '글자, 사진 정리, 배치 포함'; $('dhint').textContent = '100,000원'; }
   if (g > 0) $('giftleft').textContent = `먼저 신청하는 10분까지, 지금 ${g}자리 남았습니다.`; else { $('gift').remove(); $('extra').remove(); }
-  queue(d.wait);
+  queue(d.wait); full(d.full);
 }).catch(() => {});
 
 /* order form */
@@ -110,6 +115,7 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await rpc('submit_order', { p: { ...d, files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
     if (r.wait) queue(r.wait);
+    if (r.full) { full(r.full); document.querySelector('[data-full]').scrollIntoView({ block: 'center' }); return; }
     if (!r.ok) { err.textContent = SAY[r.error] || '접수하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
     let lost = 0;
     for (const [i, { blob }] of pics.entries()) {

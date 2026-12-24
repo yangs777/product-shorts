@@ -50,15 +50,29 @@ const media = (m, controls) => {
   return [out, v];
 };
 
+/* everything agreed on, right above the button. DAYS and OFF: same as config.json and shop.py */
+const DAYS = { film15: 3, film30: 5, detail10: 5 }, OFF = ['12-25', '1-1', '2-8', '2-9', '3-1'];
+const workday = (n) => { const t = new Date(); while (n) { t.setDate(t.getDate() + 1); if (t.getDay() % 6 && !OFF.includes(`${t.getMonth() + 1}-${t.getDate()}`)) n--; } return t; };
+function summary(d) {
+  const film = d.product !== 'detail10', n = DAYS[d.product], row = (a, ...b) => el('div', {}, el('dt', {}, a), el('dd', {}, ...b));
+  return el('dl', { className: 'terms sumup' },
+    row('만들 것', film ? `${WHAT[d.product]} 1편 (1080×1920)` : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
+    row('금액', el('b', {}, won(d.price))),
+    row('고칠 수 있는 것', film ? '글자, 사진, 색, 음악, 장면 순서를 2번까지 고칩니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.' : '글자, 사진, 색, 배치를 2번까지 고칩니다. 다른 제품으로 바꾸면 새 주문입니다.', d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
+    row('미리보기 날짜', d.wait ? `순서가 되어 만들기 시작한 날부터 영업일 ${n}일 안에 보내 드립니다.` : `입금 확인 뒤 영업일 ${n}일. 오늘 입금이 확인되면 ${day(workday(n))}까지입니다.`),
+    row('들어 있지 않은 것', '촬영, 모델, 성우 목소리, 채널에 대신 올리는 일. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기')),
+    row('환불', '만들기 시작하기 전에는 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다.'),
+    row('입금 기한', '확정하고 3일입니다. 지나면 맡아 둔 자리를 풉니다.'));
+}
+
 const VIEW = {
   new: () => say('접수됐어요', '사진을 보고 있습니다. 장면 그림이 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.'),
   story(d) {
     say('이렇게 만들려고 합니다', '그림과 문구를 보고 골라 주세요. 여기까지는 무료입니다.');
     const st = d.story, b = [el('ol', { className: 'scenes' }, ...st.scenes.map((x, i) => el('li', {}, el('img', { src: x.img, alt: `${i + 1}번째 장면` }), el('p', {}, x.text))))];
     if (st.note) b.push(el('p', { className: 'memo' }, st.note));
-    if (d.price) b.push(okForm('story_ok', '이대로 만들어 주세요', [el('p', { className: 'sum' }, `${WHAT[d.product]}, `, el('b', {}, won(d.price)), d.extra ? ' (상세페이지 그림 5장 무료 포함)' : ''),
+    if (d.price) b.push(okForm('story_ok', '이대로 만들어 주세요', [el('h2', {}, '확정하기 전에 확인해 주세요'), summary(d),
       el('label', {}, '입금하실 분 이름', el('span', { className: 'hint' }, '통장에 찍힐 이름을 똑같이 적어 주세요. 누르면 입금 안내를 메일로 보내 드립니다.'), el('input', { type: 'text', name: 'payer', maxLength: 30, autocomplete: 'name' })),
-      el('p', { className: 'hint' }, '만들기 시작하기 전에는 언제든 취소할 수 있고 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기')),
       ...(d.wait ? [el('p', { className: 'wait' }, d.wait), el('label', { className: 'agree' }, el('input', { type: 'checkbox', name: 'wait_ok' }), el('span', {}, '순서와 시작 예상일을 확인했고, 기다리겠습니다.'))] : [])],
       (f) => f.elements.payer.value.trim() && (!d.wait || f.elements.wait_ok.checked) && { payer: f.elements.payer.value.trim(), wait_ok: d.wait ? '1' : '0' }, d.wait ? '입금하실 분 이름을 적고, 기다리는 순서를 확인해 주세요.' : '입금하실 분 이름을 적어 주세요.'));
     if (d.story_left > 0) b.push(fixForm('story_fix', '고치고 싶어요')); else b.push(el('p', { className: 'note' }, '그림은 한 번 고쳤습니다. 더 바꾸고 싶으면 받은 메일에 답장해 주세요.'));
@@ -66,7 +80,7 @@ const VIEW = {
   },
   story_fix: () => say('고칠 내용을 받았습니다', '그림을 다시 만들어 메일로 알려 드립니다.'),
   await_pay(d) {
-    say('입금을 기다리고 있습니다', `${won(d.price)}을 "${d.payer}" 이름으로 보내 주세요. 확인되면 만들기 시작하고 메일로 알려 드립니다.`);
+    say('입금을 기다리고 있습니다', `${won(d.price)}을 "${d.payer}" 이름으로 보내 주세요. 확인되면 만들기 시작하고 메일로 알려 드립니다. ${d.released ? '3일이 지나 맡아 둔 자리는 풀었습니다. 지금 입금하셔도 같은 금액으로 만들고, 순서는 입금이 확인된 때부터 다시 잡습니다.' : d.hold ? `${day(d.hold)}까지 자리를 맡아 둡니다.` : ''}`);
     if (!d.pay) return [el('p', { className: 'memo' }, '입금 안내를 준비하고 있습니다. 10분쯤 뒤에 이 화면을 새로 고쳐 주세요. 메일로도 보내 드립니다.')];
     const pic = () => el('img', { src: d.pay.img, alt: '입금 안내 그림', width: 864, height: 1152 }); if (!d.pay.num) return [el('div', { className: 'card' }, pic())];
     /* a tap anywhere on the picture copies the number; it is shown as text only when copying fails */
