@@ -65,7 +65,19 @@ const VIEW = {
     return b;
   },
   story_fix: () => say('고칠 내용을 받았습니다', '그림을 다시 만들어 메일로 알려 드립니다.'),
-  await_pay: (d) => say('입금을 기다리고 있습니다', `메일로 보내 드리는 입금 안내를 보고 ${won(d.price)}을 "${d.payer}" 이름으로 보내 주세요. 확인되면 만들기 시작하고 메일로 알려 드립니다. 계좌번호는 메일에만 있습니다.`),
+  await_pay(d) {
+    say('입금을 기다리고 있습니다', `${won(d.price)}을 "${d.payer}" 이름으로 보내 주세요. 확인되면 만들기 시작하고 메일로 알려 드립니다.`);
+    if (!d.pay) return [el('p', { className: 'memo' }, '입금 안내를 준비하고 있습니다. 10분쯤 뒤에 이 화면을 새로 고쳐 주세요. 메일로도 보내 드립니다.')];
+    const card = el('div', { className: 'card' }, el('img', { src: d.pay.img, alt: '입금 안내 그림', width: 864, height: 1152 })); if (!d.pay.num) return [card];
+    const num = el('b', {}, d.pay.num), big = el('button', { type: 'button', className: 'go' }, '계좌번호 복사하기'), msg = el('p', { className: 'hint', role: 'status' }, '복사가 안 되면 위의 번호를 길게 눌러 주세요.');
+    const copy = async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(d.pay.num); ok = true; } catch { getSelection().selectAllChildren(num); try { ok = document.execCommand('copy'); } catch { /* the number stays selected */ } }
+      msg.textContent = ok ? '복사했어요. 은행 앱에서 붙여 넣으세요.' : '번호를 길게 눌러 복사해 주세요.'; if (ok) { big.textContent = '복사했어요'; over.classList.add('on'); setTimeout(() => { big.textContent = '계좌번호 복사하기'; over.classList.remove('on'); }, 2500); }
+    };
+    const over = el('button', { type: 'button', className: 'copy', onclick: copy }, el('span', {}, '복사했어요')); over.setAttribute('aria-label', '계좌번호 복사하기'); big.onclick = copy; card.append(over);
+    return [card, el('div', { className: 'acct' }, num, big, msg)];
+  },
   paid: (d) => say('입금을 확인했습니다. 만들고 있습니다', d.due ? `${day(d.due)}까지 미리보기를 보내 드립니다.` : '미리보기가 준비되면 메일로 알려 드립니다.'),
   draft(d) {
     say('미리보기가 나왔습니다', `보기용이라 글자가 겹쳐 있고 화질이 낮습니다. 확정하면 깨끗한 원본을 드립니다. 고치기는 ${d.left}번 남았습니다.`);
