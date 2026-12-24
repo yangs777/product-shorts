@@ -66,10 +66,11 @@ function summary(d) {
     row('입금 기한', '확정하고 3일입니다. 지나면 맡아 둔 자리를 풉니다.'));
 }
 
-function waiting(l) {
-  say(`입금을 확인했습니다. 대기 ${l.place}번째입니다`, '순서가 되면 메일로 알려 드립니다. 앞 주문이 끝날 때마다 이 화면의 날짜도 새로 계산됩니다.');
+function waiting(l, fix) {
+  if (fix) say(`고칠 내용을 받았습니다. 대기 ${l.place}번째입니다`, '빈자리가 나면 가장 먼저 고치고 메일로 알려 드립니다.');
+  else say(`입금을 확인했습니다. 대기 ${l.place}번째입니다`, '순서가 되면 메일로 알려 드립니다. 앞 주문이 끝날 때마다 이 화면의 날짜도 새로 계산됩니다.');
   const row = (a, b) => el('div', {}, el('dt', {}, a), el('dd', {}, b));
-  return [el('dl', { className: 'terms sumup' }, row('앞에 있는 주문', `${l.ahead}건`), row('만들기 시작 예상', iso(l.start)), row('미리보기 예상', iso(l.preview)), row('취소', '만들기 시작하기 전에는 취소하실 수 있고 모두 돌려 드립니다. 받은 메일에 답장해 주세요.'))];
+  return [el('dl', { className: 'terms sumup' }, row('앞에 있는 주문', `${l.ahead}건`), row(fix ? '고치기 시작 예상' : '만들기 시작 예상', iso(l.start)), row(fix ? '고친 미리보기 예상' : '미리보기 예상', iso(l.preview)), ...(fix ? [] : [row('취소', '만들기 시작하기 전에는 취소하실 수 있고 모두 돌려 드립니다. 받은 메일에 답장해 주세요.')]))];
 }
 
 const VIEW = {
@@ -107,14 +108,16 @@ const VIEW = {
   paid: (d) => d.line ? waiting(d.line) : say('입금을 확인했습니다. 만들고 있습니다', d.due ? `${day(d.due)}까지 미리보기를 보내 드립니다.` : '미리보기가 준비되면 메일로 알려 드립니다.'),
   draft(d) {
     say('미리보기가 나왔습니다', `보기용이라 글자가 겹쳐 있고 화질이 낮습니다. 확정하면 깨끗한 원본을 드립니다. 고치기는 ${d.left}번 남았습니다.`);
+    const keep = el('p', { className: 'memo' }, d.parked ? '그동안 다음 주문을 먼저 만들고 있어요. ' : '한 시간 안에 답이 없으면 그동안 다음 주문을 먼저 만들고 있을게요. ', '주문과 파일, 남은 수정 횟수는 그대로 있으니 편하실 때 답해 주세요. 확정하시면 원본을 바로 드리고, 고칠 곳을 적어 주시면 다음 빈자리에서 가장 먼저 고칩니다.');
     const [b, v] = media(d.draft), r = (val, t, h, on) => el('label', {}, el('input', { type: 'radio', name: 'delivery', value: val, checked: on }), el('span', {}, t, el('span', { className: 'hint' }, h)));
+    b.push(keep);
     if (d.left > 0) b.push(fixForm('fix', '고쳐 주세요', v));
     b.push(okForm('ok', '확정하기', [el('fieldset', {}, el('legend', {}, '원본을 어떻게 받을까요?'), el('div', { className: 'radio' }, r('mail', '메일로 받기', '받는 주소를 메일로 보냅니다. 7일 뒤 지웁니다.', true), r('web', '이 화면에서 받기', '바로 내려받습니다. 3일 뒤 지웁니다.'))),
       el('label', { className: 'agree' }, el('input', { type: 'checkbox', name: 'show' }), el('span', {}, '이 영상을 상품극장 견본으로 보여 줘도 됩니다. (선택)')), el('p', { className: 'hint' }, '확정하면 더 고칠 수 없습니다.')],
       (f) => ({ delivery: f.elements.delivery.value, show: f.elements.show.checked ? '1' : '0' }), ''));
     return b;
   },
-  revision: () => say('고칠 내용을 받았습니다', '고친 미리보기가 준비되면 메일로 알려 드립니다.'),
+  revision: (d) => d.line ? waiting(d.line, true) : say('고칠 내용을 받았습니다', '고친 미리보기가 준비되면 메일로 알려 드립니다.'),
   confirmed: (d) => say('확정했습니다', d.delivery === 'kakao' ? '카카오톡 대화방으로 원본을 보내 드립니다.' : '원본을 준비하고 있습니다. 준비되면 메일로 알려 드립니다.'),
   done(d) {
     const f = d.final;
