@@ -1,0 +1,100 @@
+const API = 'https://ixixqkqviounmfyphlqv.supabase.co', KEY = 'sb_publishable_FOa5XEADnq9gl5Z2sLHcoA_TtRXDCf8', k = location.hash.slice(1), $ = (i) => document.getElementById(i);
+const rpc = (n, b) => fetch(`${API}/rest/v1/rpc/${n}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => { if (!r.ok) throw 0; return r.json(); });
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [a, v] of Object.entries(attrs)) a in e && a !== 'list' ? (e[a] = v) : e.setAttribute(a, v); e.append(...kids); return e; };
+const won = (n) => n.toLocaleString('ko-KR') + '원', day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const WHAT = { film15: '쇼핑 쇼츠 15초', film30: '쇼핑 쇼츠 30초', detail10: '상세페이지 그림 10장', story3d: '3D 이야기' };
+const STEPS = ['접수', '그림 보기', '입금', '미리보기', '받기'], AT = { new: 0, taken: 0, story: 1, story_fix: 1, await_pay: 2, paid: 3, draft: 3, revision: 3, confirmed: 4, done: 4, closed: 5 };
+const say = (h, s = '') => { $('h').textContent = h; $('s').textContent = s; };
+let busy = false;
+
+const shrink = async (file) => {
+  const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), q = Math.min(1, 2000 / Math.max(b.width, b.height)), c = el('canvas', { width: Math.round(b.width * q), height: Math.round(b.height * q) });
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+};
+
+/* what to change: words and up to five pictures */
+function fixForm(act, button, video) {
+  const note = el('textarea', { name: 'note', maxLength: 1000 }), pics = el('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' }), e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go line', type: 'submit' }, button);
+  const label = el('label', {}, '고칠 곳', el('span', { className: 'hint' }, '한 번에 모아서 적어 주세요.'), note), f = el('form', { noValidate: true }, label);
+  if (video) f.append(el('button', { type: 'button', className: 'small', onclick: () => { note.value += `${note.value && !note.value.endsWith('\n') ? '\n' : ''}${Math.floor(video.currentTime)}초: `; note.focus(); } }, '지금 보는 장면의 시간 넣기'));
+  f.append(el('label', {}, '사진 첨부', el('span', { className: 'hint' }, '바꿀 사진이 있으면 5장까지. 영상은 주소를 위에 적어 주세요.'), pics), e, go);
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); if (busy) return; const text = note.value.trim(); if (!text) { e.textContent = '고칠 곳을 적어 주세요.'; note.focus(); return; }
+    busy = go.disabled = true; go.textContent = '보내는 중';
+    try {
+      const list = []; for (const p of [...pics.files].slice(0, 5)) try { list.push(await shrink(p)); } catch { e.textContent = `${p.name} 사진은 열 수 없습니다. 빼고 다시 보내 주세요.`; return; }
+      const d = await rpc('page_act', { k, act, p: { note: text, files: list.length } });
+      if (!d.ok) { e.textContent = '이미 요청을 받았거나 고칠 수 있는 횟수를 다 썼습니다.'; return; }
+      let lost = 0; for (const [i, b] of list.entries()) if (!(await fetch(`${API}/storage/v1/object/order-files/${d.id}/${d.tag}_${i + 1}.jpg`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'image/jpeg' }, body: b }).then((r) => r.ok, () => false))) lost++;
+      await load(); if (lost) $('s').textContent += ` 사진 ${lost}장이 전송되지 않았습니다. 받은 메일에 답장으로 보내 주세요.`;
+    } catch { e.textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }
+    finally { busy = go.disabled = false; go.textContent = button; }
+  };
+  return el('details', { className: 'fix' }, el('summary', {}, button), f);
+}
+function okForm(act, button, fields, pick, wrong) {
+  const e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go', type: 'submit' }, '고칠 내용 보내기'), f = el('form', { noValidate: true, className: 'ok' }, ...fields, e, go);
+  f.onsubmit = async (ev) => {
+    ev.preventDefault(); if (busy) return; const p = pick(f); if (!p) { e.textContent = wrong; return; }
+    busy = go.disabled = true;
+    try { const d = await rpc('page_act', { k, act, p }); if (d.ok) { await load(); scrollTo(0, 0); } else e.textContent = '이미 처리되었습니다. 화면을 새로 고쳐 주세요.'; }
+    catch { e.textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; } finally { busy = go.disabled = false; }
+  };
+  return f;
+}
+const media = (m, controls) => {
+  const out = []; let v = null;
+  if (m.v) { v = el('video', { src: m.v, controls: true, playsInline: true, preload: 'metadata' }); v.setAttribute('controlslist', 'nodownload'); v.oncontextmenu = () => !!controls; out.push(el('div', { className: 'player' }, v)); }
+  if (m.imgs?.length) out.push(el('div', { className: 'pages' }, ...m.imgs.map((u, i) => el('img', { src: u, alt: `상세페이지 그림 ${i + 1}`, loading: 'lazy' }))));
+  return [out, v];
+};
+
+const VIEW = {
+  new: () => say('접수됐어요', '사진을 보고 있습니다. 장면 그림이 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.'),
+  story(d) {
+    say('이렇게 만들려고 합니다', '그림과 문구를 보고 골라 주세요. 여기까지는 무료입니다.');
+    const st = d.story, b = [el('ol', { className: 'scenes' }, ...st.scenes.map((x, i) => el('li', {}, el('img', { src: x.img, alt: `${i + 1}번째 장면` }), el('p', {}, x.text))))];
+    if (st.note) b.push(el('p', { className: 'memo' }, st.note));
+    if (d.price) b.push(okForm('story_ok', '이대로 만들어 주세요', [el('p', { className: 'sum' }, `${WHAT[d.product]}, `, el('b', {}, won(d.price)), d.extra ? ' (상세페이지 그림 5장 무료 포함)' : ''),
+      el('label', {}, '입금하실 분 이름', el('span', { className: 'hint' }, '통장에 찍힐 이름을 똑같이 적어 주세요. 누르면 입금 안내를 메일로 보내 드립니다.'), el('input', { type: 'text', name: 'payer', maxLength: 30, autocomplete: 'name' })),
+      el('p', { className: 'hint' }, '만들기 시작하기 전에는 언제든 취소할 수 있고 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다. ', el('a', { href: '../#nogo', target: '_blank' }, '받지 않는 작업 보기'))],
+      (f) => f.elements.payer.value.trim() && { payer: f.elements.payer.value.trim() }, '입금하실 분 이름을 적어 주세요.'));
+    if (d.story_left > 0) b.push(fixForm('story_fix', '고치고 싶어요')); else b.push(el('p', { className: 'note' }, '그림은 한 번 고쳤습니다. 더 바꾸고 싶으면 받은 메일에 답장해 주세요.'));
+    return b;
+  },
+  story_fix: () => say('고칠 내용을 받았습니다', '그림을 다시 만들어 메일로 알려 드립니다.'),
+  await_pay: (d) => say('입금을 기다리고 있습니다', `메일로 보내 드리는 입금 안내를 보고 ${won(d.price)}을 "${d.payer}" 이름으로 보내 주세요. 확인되면 만들기 시작하고 메일로 알려 드립니다. 계좌번호는 메일에만 있습니다.`),
+  paid: (d) => say('입금을 확인했습니다. 만들고 있습니다', d.due ? `${day(d.due)}까지 미리보기를 보내 드립니다.` : '미리보기가 준비되면 메일로 알려 드립니다.'),
+  draft(d) {
+    say('미리보기가 나왔습니다', `보기용이라 글자가 겹쳐 있고 화질이 낮습니다. 확정하면 깨끗한 원본을 드립니다. 고치기는 ${d.left}번 남았습니다.`);
+    const [b, v] = media(d.draft), r = (val, t, h, on) => el('label', {}, el('input', { type: 'radio', name: 'delivery', value: val, checked: on }), el('span', {}, t, el('span', { className: 'hint' }, h)));
+    if (d.left > 0) b.push(fixForm('fix', '고쳐 주세요', v));
+    b.push(okForm('ok', '확정하기', [el('fieldset', {}, el('legend', {}, '원본을 어떻게 받을까요?'), el('div', { className: 'radio' }, r('mail', '메일로 받기', '받는 주소를 메일로 보냅니다. 7일 뒤 지웁니다.', true), r('web', '이 화면에서 받기', '바로 내려받습니다. 3일 뒤 지웁니다.'), r('kakao', '카카오톡으로 받기', '카카오톡으로 신청하신 분만 고를 수 있습니다.'))),
+      el('label', { className: 'agree' }, el('input', { type: 'checkbox', name: 'show' }), el('span', {}, '이 영상을 상품극장 견본으로 보여 줘도 됩니다. (선택)')), el('p', { className: 'hint' }, '확정하면 더 고칠 수 없습니다.')],
+      (f) => ({ delivery: f.elements.delivery.value, show: f.elements.show.checked ? '1' : '0' }), ''));
+    return b;
+  },
+  revision: () => say('고칠 내용을 받았습니다', '고친 미리보기가 준비되면 메일로 알려 드립니다.'),
+  confirmed: (d) => say('확정했습니다', d.delivery === 'kakao' ? '카카오톡 대화방으로 원본을 보내 드립니다.' : '원본을 준비하고 있습니다. 준비되면 메일로 알려 드립니다.'),
+  done(d) {
+    const f = d.final;
+    if (d.delivery === 'kakao') return say('카카오톡으로 보내 드렸습니다', '파일을 꼭 저장해 주세요. 놓치셨으면 30일 안에 한 번 다시 드립니다.');
+    say('원본이 준비됐습니다', `${day(f.until)}에 지웁니다. 그 전에 꼭 저장해 주세요.`); const [b] = media(f, true), n = (u, x) => `${u}&download=${encodeURIComponent(`shorts-${d.no}${x}`)}`;
+    const links = [...(f.v ? [el('a', { className: 'go get', href: n(f.v, '.mp4') }, '영상 내려받기')] : []), ...(f.imgs || []).map((u, i) => el('a', { className: 'pick', href: n(u, `-${String(i + 1).padStart(2, '0')}.jpg`) }, `그림 ${i + 1} 내려받기`))];
+    return [el('div', { className: 'links' }, ...links), ...b];
+  },
+  closed: () => say('파일을 지웠습니다', '약속한 날짜가 지나 원본을 지웠습니다. 놓치셨으면 받은 메일에 답장해 주세요. 30일 안에 한 번 다시 드립니다.'),
+  refused: () => say('이번 작업은 맡기 어렵습니다', '자세한 내용은 메일로 알려 드렸습니다. 내실 돈은 없습니다.'),
+  cancelled: () => say('취소된 주문입니다', '다시 만들고 싶으면 새로 신청해 주세요.'),
+};
+VIEW.taken = VIEW.new;
+
+async function load() {
+  let d; try { d = await rpc('page_get', { k }); } catch { return say('주문을 불러오지 못했습니다', '인터넷 연결을 확인하고 새로 고침해 주세요.'); }
+  if (!d.ok) return say('주문을 찾을 수 없습니다', '메일에 있는 주소를 그대로 눌러 주세요. 접수하고 90일이 지나면 자료를 지웁니다.');
+  const at = AT[d.status]; $('track').hidden = at === undefined;
+  $('track').replaceChildren(...STEPS.map((t, i) => el('li', { className: i < at ? 'past' : i === at ? 'now' : '' }, t)));
+  $('body').replaceChildren(...(VIEW[d.status](d) || [])); $('foot').textContent = `접수번호 ${d.no}. ${WHAT[d.product]}. 이 화면은 주소를 아는 사람만 볼 수 있습니다.`;
+}
+load();
