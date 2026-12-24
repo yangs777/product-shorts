@@ -240,6 +240,7 @@ footer p+p{margin-top:6px}
 .safe i{position:absolute;background:rgba(15,17,22,.66);color:#fff;font:600 15px/1.2 var(--font);display:grid;place-items:center}
 .safe .a{inset:0 0 86% 0}.safe .b{inset:65% 0 0 0}.safe .c{inset:14% 94% 35% 0}.safe .d{inset:14% 0 35% 94%}
 .uses{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--rule)}
+.plain .uses{padding-left:0}
 .uses li{padding:0;border-bottom:1px solid var(--rule)}
 .uses a{display:block;padding:15px 0;font-weight:650}
 .uses li:has(span) a{padding-bottom:2px;font-size:18px}
