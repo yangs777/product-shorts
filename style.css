@@ -31,7 +31,7 @@ a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
 .btn.big{min-height:58px;padding:0 38px;font-size:19px}
 
 /* top */
-.top{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.96);border-bottom:1px solid var(--rule)}
+.top{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid var(--rule)}
 .top .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
 .name{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.02em;text-decoration:none;min-height:44px}
 .top nav{display:flex;align-items:center;gap:26px;font-size:16px;font-weight:500}
