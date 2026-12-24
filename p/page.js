@@ -14,13 +14,13 @@ const shrink = async (file) => {
 };
 
 /* what to change: words and up to five pictures */
-function fixForm(act, button, video) {
-  const note = el('textarea', { name: 'note', maxLength: 1000 }), pics = el('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' }), e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go line', type: 'submit' }, '고칠 내용 보내기');
-  const label = el('label', {}, '고칠 곳', el('span', { className: 'hint' }, '한 번에 모아서 적어 주세요.'), note), f = el('form', { noValidate: true }, label);
+function fixForm(act, button, video, more) {   // more: we asked for pictures, words are optional
+  const note = el('textarea', { name: 'note', maxLength: 1000 }), pics = el('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' }), e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go line', type: 'submit' }, more ? '사진 보내기' : '고칠 내용 보내기');
+  const label = el('label', {}, more ? '하실 말씀' : '고칠 곳', el('span', { className: 'hint' }, more ? '없는 사진이 있으면 없다고 적어 주세요.' : '한 번에 모아서 적어 주세요.'), note), f = el('form', { noValidate: true }, label);
   if (video) f.append(el('button', { type: 'button', className: 'small', onclick: () => { note.value += `${note.value && !note.value.endsWith('\n') ? '\n' : ''}${Math.floor(video.currentTime)}초: `; note.focus(); } }, '지금 보는 장면의 시간 넣기'));
-  f.append(el('label', {}, '사진 첨부', el('span', { className: 'hint' }, '바꿀 사진이 있으면 5장까지. 영상은 주소를 위에 적어 주세요.'), pics), e, go);
+  f[more ? 'prepend' : 'append'](el('label', {}, '사진 첨부', el('span', { className: 'hint' }, more ? '한 번에 5장까지 고를 수 있습니다.' : '바꿀 사진이 있으면 5장까지. 영상은 주소를 위에 적어 주세요.'), pics)); f.append(e, go);
   f.onsubmit = async (ev) => {
-    ev.preventDefault(); if (busy) return; const text = note.value.trim(); if (!text) { e.textContent = '고칠 곳을 적어 주세요.'; note.focus(); return; }
+    ev.preventDefault(); if (busy) return; const text = note.value.trim(); if (!text && !(more && pics.files.length)) { e.textContent = more ? '사진을 고르거나 하실 말씀을 적어 주세요.' : '고칠 곳을 적어 주세요.'; note.focus(); return; }
     busy = go.disabled = true; go.textContent = '보내는 중';
     try {
       const list = []; for (const p of [...pics.files].slice(0, 5)) try { list.push(await shrink(p)); } catch { e.textContent = `${p.name} 사진은 열 수 없습니다. 빼고 다시 보내 주세요.`; return; }
@@ -29,9 +29,9 @@ function fixForm(act, button, video) {
       let lost = 0; for (const [i, b] of list.entries()) if (!(await fetch(`${API}/storage/v1/object/order-files/${d.id}/${d.tag}_${i + 1}.jpg`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'image/jpeg' }, body: b }).then((r) => r.ok, () => false))) lost++;
       await load(); if (lost) $('s').textContent += ` 사진 ${lost}장이 전송되지 않았습니다. 받은 메일에 답장으로 보내 주세요.`;
     } catch { e.textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }
-    finally { busy = go.disabled = false; go.textContent = '고칠 내용 보내기'; }
+    finally { busy = go.disabled = false; go.textContent = more ? '사진 보내기' : '고칠 내용 보내기'; }
   };
-  return el('details', { className: 'fix' }, el('summary', {}, button), f);
+  return more ? f : el('details', { className: 'fix' }, el('summary', {}, button), f);
 }
 function okForm(act, button, fields, pick, wrong) {
   const e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go', type: 'submit' }, button), f = el('form', { noValidate: true, className: 'ok' }, ...fields, e, go);
@@ -67,6 +67,11 @@ function summary(d) {
 
 const VIEW = {
   new: () => say('접수됐어요', '사진을 보고 있습니다. 장면 그림이 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.'),
+  taken(d) {
+    if (!d.ask) return VIEW.new();
+    say('사진이 조금 더 필요합니다', '장면 그림을 만들기 전에 아래 사진을 올려 주세요. 아직 내실 돈은 없습니다.');
+    return [el('ul', { className: 'memo asklist' }, ...d.ask.map((x) => el('li', {}, x))), fixForm('photos', '', null, true)];
+  },
   story(d) {
     say('이렇게 만들려고 합니다', '그림과 문구를 보고 골라 주세요. 여기까지는 무료입니다.');
     const st = d.story, b = [el('ol', { className: 'scenes' }, ...st.scenes.map((x, i) => el('li', {}, el('img', { src: x.img, alt: `${i + 1}번째 장면` }), el('p', {}, x.text))))];

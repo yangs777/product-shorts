@@ -219,6 +219,8 @@ footer p+p{margin-top:6px}
 .sumup{margin:14px 0 22px}
 .sumup>div{padding:12px 0}
 .sumup dd b{color:var(--ink);font-size:22px;font-weight:800}
+.asklist{padding-left:34px}
+.asklist li+li{margin-top:8px}
 .sum b{font-size:24px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
 .fix{margin-top:18px}
 .fix summary{cursor:pointer;display:grid;place-items:center;min-height:58px;border:1.5px solid var(--edge);border-radius:var(--r);background:#fff;font-size:19px;font-weight:650;list-style:none}
@@ -249,3 +251,4 @@ button.card{cursor:pointer}
 }
 @media (max-width:900px){.top nav a:not(.btn){display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.ask{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
