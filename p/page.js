@@ -15,7 +15,7 @@ const shrink = async (file) => {
 
 /* what to change: words and up to five pictures */
 function fixForm(act, button, video) {
-  const note = el('textarea', { name: 'note', maxLength: 1000 }), pics = el('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' }), e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go line', type: 'submit' }, button);
+  const note = el('textarea', { name: 'note', maxLength: 1000 }), pics = el('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' }), e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go line', type: 'submit' }, '고칠 내용 보내기');
   const label = el('label', {}, '고칠 곳', el('span', { className: 'hint' }, '한 번에 모아서 적어 주세요.'), note), f = el('form', { noValidate: true }, label);
   if (video) f.append(el('button', { type: 'button', className: 'small', onclick: () => { note.value += `${note.value && !note.value.endsWith('\n') ? '\n' : ''}${Math.floor(video.currentTime)}초: `; note.focus(); } }, '지금 보는 장면의 시간 넣기'));
   f.append(el('label', {}, '사진 첨부', el('span', { className: 'hint' }, '바꿀 사진이 있으면 5장까지. 영상은 주소를 위에 적어 주세요.'), pics), e, go);
@@ -29,12 +29,12 @@ function fixForm(act, button, video) {
       let lost = 0; for (const [i, b] of list.entries()) if (!(await fetch(`${API}/storage/v1/object/order-files/${d.id}/${d.tag}_${i + 1}.jpg`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'image/jpeg' }, body: b }).then((r) => r.ok, () => false))) lost++;
       await load(); if (lost) $('s').textContent += ` 사진 ${lost}장이 전송되지 않았습니다. 받은 메일에 답장으로 보내 주세요.`;
     } catch { e.textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }
-    finally { busy = go.disabled = false; go.textContent = button; }
+    finally { busy = go.disabled = false; go.textContent = '고칠 내용 보내기'; }
   };
   return el('details', { className: 'fix' }, el('summary', {}, button), f);
 }
 function okForm(act, button, fields, pick, wrong) {
-  const e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go', type: 'submit' }, '고칠 내용 보내기'), f = el('form', { noValidate: true, className: 'ok' }, ...fields, e, go);
+  const e = el('p', { className: 'err', role: 'alert' }), go = el('button', { className: 'go', type: 'submit' }, button), f = el('form', { noValidate: true, className: 'ok' }, ...fields, e, go);
   f.onsubmit = async (ev) => {
     ev.preventDefault(); if (busy) return; const p = pick(f); if (!p) { e.textContent = wrong; return; }
     busy = go.disabled = true;

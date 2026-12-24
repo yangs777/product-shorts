@@ -44,10 +44,6 @@ rpc('shop_info', {}).then((d) => {
 const form = document.getElementById('f'), err = document.getElementById('err'), born = performance.now(), btn = form.querySelector('.go');
 const slots = document.getElementById('slots'), count = document.getElementById('count');
 const NAMES = ['앞', '뒤', '옆', '가까이', '사용하는 모습'], shots = Array(10).fill(null);
-const bar = document.getElementById('bar');
-new IntersectionObserver(([e]) => { bar.dataset.top = e.isIntersecting ? '' : '1'; show(); }).observe(document.querySelector('.ticket'));
-new IntersectionObserver(([e]) => { bar.dataset.form = e.isIntersecting ? '1' : ''; show(); }).observe(document.getElementById('apply'));
-function show() { bar.classList.toggle('up', !!bar.dataset.top && !bar.dataset.form); }
 
 const kind = () => {
   const p = form.elements.product.value, film = p === 'film15' || p === 'film30', x = document.getElementById('extra');
