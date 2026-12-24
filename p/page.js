@@ -2,7 +2,8 @@ const API = 'https://ixixqkqviounmfyphlqv.supabase.co', KEY = 'sb_publishable_FO
 const rpc = (n, b) => fetch(`${API}/rest/v1/rpc/${n}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => { if (!r.ok) throw 0; return r.json(); });
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [a, v] of Object.entries(attrs)) a in e && a !== 'list' ? (e[a] = v) : e.setAttribute(a, v); e.append(...kids); return e; };
 const won = (n) => n.toLocaleString('ko-KR') + '원', day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const WHAT = { film15: '쇼핑 쇼츠 15초', film30: '쇼핑 쇼츠 30초', detail10: '상세페이지 그림 10장', story3d: '3D 이야기' };
+const WHAT = { film15: '쇼핑 쇼츠 15초', film45: '쇼핑 쇼츠 45초', film120: '상품 영상 2분', film180: '상품 영상 3분', film300: '상품 영상 5분', detail10: '상세페이지 그림 10장', story3d: '3D 이야기' };
+const SHAPE = { '1080x1920': '세로 9:16', '1920x1080': '가로 16:9', '1080x1080': '정사각 1:1' }, sizeKo = (s) => `${SHAPE[s] || '직접 정한 크기'} (${s.replace('x', '×')})`;
 const STEPS = ['접수', '그림 보기', '입금', '미리보기', '받기'], AT = { new: 0, taken: 0, story: 1, story_fix: 1, await_pay: 2, paid: 3, draft: 3, revision: 3, confirmed: 4, done: 4, closed: 5 };
 const say = (h, s = '') => { $('h').textContent = h; $('s').textContent = s; };
 let busy = false;
@@ -50,14 +51,28 @@ const media = (m, controls) => {
   return [out, v];
 };
 
+/* a long film lies on the server in pieces: fetched in order and saved as one file */
+function joined(urls, name) {
+  const go = el('button', { type: 'button', className: 'go' }, '영상 내려받기'), msg = el('p', { className: 'hint', role: 'status' }, '긴 영상이라 받는 데 시간이 걸립니다. 컴퓨터에서 와이파이로 받으시면 편합니다.');
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const got = []; for (const [i, u] of urls.entries()) { go.textContent = `받는 중 ${Math.round(i / urls.length * 100)}%`; const r = await fetch(u); if (!r.ok) throw 0; got.push(await r.blob()); }
+      const a = el('a', { href: URL.createObjectURL(new Blob(got, { type: 'video/mp4' })), download: name }); document.body.append(a); a.click(); a.remove(); msg.textContent = '저장했습니다. 내려받기 폴더에서 열어 보세요.';
+    } catch { msg.textContent = '받다가 끊겼습니다. 다시 눌러 주세요.'; }
+    finally { go.disabled = false; go.textContent = '영상 내려받기'; }
+  };
+  return el('div', { className: 'joined' }, go, msg);
+}
+
 /* everything agreed on, right above the button. DAYS and OFF: same as config.json and shop.py */
-const DAYS = { film15: 3, film30: 5, detail10: 5, story3d: 7 }, OFF = ['12-25', '1-1', '2-8', '2-9', '3-1'];
+const DAYS = { film15: 3, film45: 5, film120: 7, film180: 7, film300: 10, detail10: 5, story3d: 7 }, OFF = ['12-25', '1-1', '2-8', '2-9', '3-1'];
 const iso = (t) => `${+t.slice(5, 7)}월 ${+t.slice(8, 10)}일`;
 const workday = (n) => { const t = new Date(); while (n) { t.setDate(t.getDate() + 1); if (t.getDay() % 6 && !OFF.includes(`${t.getMonth() + 1}-${t.getDate()}`)) n--; } return t; };
 function summary(d) {
   const film = d.product !== 'detail10', n = DAYS[d.product], row = (a, ...b) => el('div', {}, el('dt', {}, a), el('dd', {}, ...b));
   return el('dl', { className: 'terms sumup' },
-    row('만들 것', film ? `${WHAT[d.product]} 1편 (1080×1920)` : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
+    row('만들 것', film ? `${WHAT[d.product]} 1편${d.size ? `, ${sizeKo(d.size)}` : ''}` : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
     row('금액', el('b', {}, won(d.price))),
     row('고칠 수 있는 것', film ? '글자, 사진, 색, 음악, 장면 순서를 2번까지 고칩니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.' : '글자, 사진, 색, 배치를 2번까지 고칩니다. 다른 제품으로 바꾸면 새 주문입니다.', d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
     row('미리보기 날짜', d.wait?.queue ? `예상 ${iso(d.wait.new[d.product].preview)}. 순서가 되어 만들기 시작한 날부터 영업일 ${n}일 안에 보내 드립니다.` : `입금 확인 뒤 영업일 ${n}일. 오늘 입금이 확인되면 ${day(workday(n))}까지입니다.`),
@@ -122,8 +137,8 @@ const VIEW = {
   done(d) {
     const f = d.final;
     if (d.delivery === 'kakao') return say('카카오톡으로 보내 드렸습니다', '파일을 꼭 저장해 주세요. 놓치셨으면 30일 안에 한 번 다시 드립니다.');
-    say('원본이 준비됐습니다', `${day(f.until)}에 지웁니다. 그 전에 꼭 저장해 주세요.`); const [b] = media(f, true), n = (u, x) => `${u}&download=${encodeURIComponent(`shorts-${d.no}${x}`)}`;
-    const links = [...(f.v ? [el('a', { className: 'go get', href: n(f.v, '.mp4') }, '영상 내려받기')] : []), ...(f.imgs || []).map((u, i) => el('a', { className: 'pick', href: n(u, `-${String(i + 1).padStart(2, '0')}.jpg`) }, `그림 ${i + 1} 내려받기`))];
+    say('원본이 준비됐습니다', `${day(f.until)}에 지웁니다. 그 전에 꼭 저장해 주세요.`); const parts = Array.isArray(f.v) && f.v, [b] = media(parts ? { ...f, v: null } : f, true), n = (u, x) => `${u}&download=${encodeURIComponent(`shorts-${d.no}${x}`)}`;
+    const links = [...(parts ? [joined(parts, `shorts-${d.no}.mp4`)] : f.v ? [el('a', { className: 'go get', href: n(f.v, '.mp4') }, '영상 내려받기')] : []), ...(f.imgs || []).map((u, i) => el('a', { className: 'pick', href: n(u, `-${String(i + 1).padStart(2, '0')}.jpg`) }, `그림 ${i + 1} 내려받기`))];
     return [el('div', { className: 'links' }, ...links), ...b];
   },
   closed: () => say('파일을 지웠습니다', '약속한 날짜가 지나 원본을 지웠습니다. 놓치셨으면 받은 메일에 답장해 주세요. 30일 안에 한 번 다시 드립니다.'),
@@ -136,6 +151,7 @@ async function load() {
   if (!d.ok) return say('주문을 찾을 수 없습니다', '메일에 있는 주소를 그대로 눌러 주세요. 접수하고 90일이 지나면 자료를 지웁니다.');
   const at = AT[d.status]; $('track').hidden = at === undefined;
   $('track').replaceChildren(...STEPS.map((t, i) => el('li', { className: i < at ? 'past' : i === at ? 'now' : '' }, t)));
-  $('body').replaceChildren(...(VIEW[d.status](d) || [])); $('foot').textContent = `접수번호 ${d.no}. ${WHAT[d.product]}. 이 화면은 주소를 아는 사람만 볼 수 있습니다.`;
+  const [w, h] = (d.size || '1080x1920').split('x'); $('body').style.setProperty('--ar', w / h); $('body').classList.toggle('wide', +w > +h);
+  $('body').replaceChildren(...(VIEW[d.status](d) || [])); $('foot').textContent = `접수번호 ${d.no}. ${WHAT[d.product]}${d.size ? `, ${sizeKo(d.size)}` : ''}. 이 화면은 주소를 아는 사람만 볼 수 있습니다.`;
 }
 load();
