@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>영상 확인 | 상품극장</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<main class="plain">
+  <h1 id="h">영상을 불러오고 있습니다</h1>
+  <p id="s"></p>
+  <div id="box" hidden>
+    <div class="player"><video id="v" controls playsinline></video></div>
+    <p><a id="dl" class="pick" hidden>완성본 내려받기</a></p>
+    <form id="r" hidden>
+      <label>고칠 곳<span class="hint">한 번에 모아서 적어 주세요. 몇 초쯤인지 적으면 더 정확합니다.</span><textarea name="note" maxlength="1000" required></textarea></label>
+      <p class="err" id="e" role="alert"></p>
+      <button class="go" type="submit">수정 요청하기</button>
+    </form>
+  </div>
+</main>
+<script>
+const API = 'https://ixixqkqviounmfyphlqv.supabase.co', KEY = 'sb_publishable_FOa5XEADnq9gl5Z2sLHcoA_TtRXDCf8', k = location.hash.slice(1), $ = (i) => document.getElementById(i);
+const rpc = (n, b) => fetch(`${API}/rest/v1/rpc/${n}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => { if (!r.ok) throw 0; return r.json(); });
+async function load() {
+  try {
+    const d = await rpc('preview_get', { k });
+    if (!d.ok) { $('h').textContent = '볼 수 있는 기간이 지났거나 주소가 다릅니다'; $('s').textContent = '받으신 메일에 답장해 주시면 새 주소를 보내 드립니다.'; return; }
+    const fin = d.status === 'done', until = new Date(d.expires).toLocaleDateString('ko-KR');
+    $('h').textContent = fin ? '완성본입니다' : d.status === 'revision' ? '수정 요청을 받았습니다' : '초안입니다';
+    $('s').textContent = `접수번호 ${d.no}. ${until}까지 볼 수 있습니다.` + (d.status === 'draft' ? ` 수정은 ${d.left}회 남았습니다.` : d.status === 'revision' ? ' 고친 영상이 준비되면 메일로 알려 드립니다.' : '');
+    $('v').src = d.url; $('box').hidden = false;
+    if (fin) { $('dl').hidden = false; $('dl').href = d.url + '&download=' + encodeURIComponent(`product-shorts-${d.no}.mp4`); }
+    $('r').hidden = !(d.status === 'draft' && d.left > 0);
+  } catch { $('h').textContent = '영상을 불러오지 못했습니다'; $('s').textContent = '인터넷 연결을 확인하고 새로 고침해 주세요.'; }
+}
+$('r').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); const note = ev.target.elements.note.value.trim();
+  if (!note) { $('e').textContent = '고칠 곳을 적어 주세요.'; return; }
+  try { const d = await rpc('preview_revise', { k, note }); if (d.ok) load(); else $('e').textContent = '이미 요청이 접수되었거나 수정 횟수를 다 썼습니다.'; }
+  catch { $('e').textContent = '보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; }
+});
+load();
+</script>
+</body>
+</html>
