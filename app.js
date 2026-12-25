@@ -58,7 +58,7 @@ const form = document.getElementById('f'), err = document.getElementById('err'),
 const slots = document.getElementById('slots'), count = document.getElementById('count');
 const NAMES = [T('앞', 'Front'), T('뒤', 'Back'), T('옆', 'Side'), T('가까이', 'Close-up'), T('사용하는 모습', 'In use')], shots = Array(60).fill(null);
 /* films start from one photo; GOOD = how many we suggest */
-const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40, event60: 15, event180: 40, event300: 60 }, LEAST = { detail10: 5, event60: 10, event180: 20, event300: 30 }, good = () => GOOD[form.elements.product.value] || 5, need = () => LEAST[form.elements.product.value] || 1, event = () => form.elements.product.value.startsWith('event'); let first = {}; let picked = false;
+const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40, event60: 15, event180: 40, event300: 60 }, LEAST = { detail10: 5, event60: 10, event180: 20, event300: 30 }, good = () => GOOD[form.elements.product.value] || 5, greet = () => form.elements.product.value === 'film15' && form.elements.style.value.startsWith('신년 인사'), need = () => (greet() && form.elements.style.value.endsWith('가족용') ? 3 : LEAST[form.elements.product.value] || 1), event = () => form.elements.product.value.startsWith('event'); let first = {}; let picked = false;
 
 const kind = () => {
   const p = form.elements.product.value, film = p.startsWith('film'), short = p === 'film15' || p === 'film45', E = (i) => document.getElementById(i), x = E('extra');
@@ -76,10 +76,18 @@ const kind = () => {
   E('sizebox').hidden = p === 'detail10' || ev; E('rec').hidden = !short;
   E('sizehint').textContent = short ? T('쇼츠와 릴스에 올리는 짧은 영상은 세로를 추천합니다.', 'For Shorts, Reels and TikTok we suggest vertical.') : T('올릴 곳에 맞는 크기를 골라 주세요.', 'Choose the shape that fits where you will post it.');
   if (!picked) for (const r of form.elements.size) r.checked = short && r.value === '1080x1920';
+  /* new-year greetings: one finished upright film, names and photos change */
+  const gr = greet(), home = gr && need() === 3; if (box && !ev) E('refbox').hidden = E('urlbox').hidden = false; if (x && gr) x.hidden = true;
+  if (gr) {
+    form.elements.size.value = '1080x1920'; E('sizebox').hidden = E('refbox').hidden = true; E('urlbox').hidden = home;
+    E('plegend').textContent = home ? '가족 사진 3장이 필요합니다' : '가게나 상품 사진 1장부터 3장까지 넣습니다';
+    E('phint').textContent = '메신저로 받은 사진은 작아져 있습니다. 휴대폰에 있는 원본을 골라 주세요.';
+    E('wishhint').textContent = home ? '받는 분, 보내는 사람, 인사말, 사진마다 짧은 한마디. 적어 주신 글자 그대로 넣습니다. 예: 할머니 할아버지께, 하린이 하윤이가' : '간판에 쓸 가게 이름, 인사말, 쉬는 날과 여는 시간, 문의 방법. 적어 주신 글자 그대로 넣습니다.';
+  }
   E('own').hidden = form.elements.size.value !== 'own'; draw();
   queue();
 };
-form.addEventListener('change', (e) => { if (e.target.name === 'size') picked = true; if (e.target.name === 'product' || e.target.name === 'size') kind(); });
+form.addEventListener('change', (e) => { if (e.target.name === 'size') picked = true; if (['product', 'size', 'style'].includes(e.target.name)) kind(); });
 document.querySelectorAll('[data-pick],[data-product]').forEach((a) => a.addEventListener('click', () => {
   if (a.dataset.product) form.elements.product.value = a.dataset.product;
   if (a.dataset.pick) { form.elements.style.value = a.dataset.pick; if (!/^film/.test(form.elements.product.value)) form.elements.product.value = 'film15'; }
@@ -94,16 +102,16 @@ const shrink = async (file) => { // longest side 2000 px, JPEG, camera data remo
 };
 const have = () => shots.filter(Boolean).length;
 function draw() {
-  slots.replaceChildren(); const n = have(), m = need(), ev = event(), clips = form.elements.product.value !== 'detail10' && !ev, tiles = Math.min(60, Math.max(ev ? 10 : 5, shots.findLastIndex(Boolean) + 2));
+  slots.replaceChildren(); const n = have(), m = need(), ev = event(), gr = greet(), clips = form.elements.product.value !== 'detail10' && !ev && !gr, tiles = Math.min(60, Math.max(gr ? 3 : ev ? 10 : 5, shots.findLastIndex(Boolean) + (gr ? 1 : 2)));
   for (let i = 0; i < tiles; i++) {
     const l = document.createElement('label'), t = document.createElement('span'), inp = document.createElement('input');
-    l.className = 'slot' + (shots[i] ? ' has' : '') + (i > 4 ? ' more' : ''); t.textContent = (!ev && NAMES[i]) || (ev && !shots[i] ? '사진' : shots[i] ? T(`${i + 1}번째`, `No. ${i + 1}`) : T('더 넣기', 'Add more'));
+    l.className = 'slot' + (shots[i] ? ' has' : '') + (i > 4 ? ' more' : ''); t.textContent = (gr && `사진 ${i + 1}`) || (!ev && NAMES[i]) || (ev && !shots[i] ? '사진' : shots[i] ? T(`${i + 1}번째`, `No. ${i + 1}`) : T('더 넣기', 'Add more'));
     Object.assign(inp, { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp,image/heic' + (clips ? ',video/mp4,video/quicktime' : '') }); inp.setAttribute('aria-label', T(`제품 사진 ${t.textContent}`, `Photo: ${t.textContent}`));
     inp.onchange = () => put(i, [...inp.files]);
     if (shots[i]) { const v = shots[i].clip, im = document.createElement(v ? 'video' : 'img'); if (v) Object.assign(im, { muted: true, playsInline: true, preload: 'metadata' }); else im.alt = ''; im.src = shots[i].url + (v ? '#t=0.1' : ''); l.append(im); }
     l.append(t, inp); slots.append(l);
   }
-  count.textContent = EN ? (n ? `${n} chosen.${n < good() ? ' You can send your request like this. With fewer photos we use more text, backgrounds and motion, and we never invent a side the photo does not show.' : ''}` : 'No photo chosen yet. We need at least one.') : n < m ? (n ? `${n}장 골랐습니다. ${m - n}장이 더 필요해요.` : `아직 고른 사진이 없습니다. ${m}장은 꼭 필요해요.`) : n < good() && ev ? `${n}장 골랐습니다. 이대로 신청하셔도 되고, ${good()}장이면 장면이 더 다양해집니다.` : n < good() && clips ? `${n}장 골랐습니다. 이대로 신청하셔도 됩니다. 사진이 적으면 글자, 배경, 움직임을 더 많이 쓰고, 사진에 안 보이는 쪽은 지어내지 않아요.` : `${n}장 골랐습니다.`;
+  count.textContent = gr && n >= m ? (n > 3 ? `${n}장 골랐습니다. 앞에서부터 3장을 씁니다.` : `${n}장 골랐습니다. 이대로 신청하시면 됩니다.`) : EN ? (n ? `${n} chosen.${n < good() ? ' You can send your request like this. With fewer photos we use more text, backgrounds and motion, and we never invent a side the photo does not show.' : ''}` : 'No photo chosen yet. We need at least one.') : n < m ? (n ? `${n}장 골랐습니다. ${m - n}장이 더 필요해요.` : `아직 고른 사진이 없습니다. ${m}장은 꼭 필요해요.`) : n < good() && ev ? `${n}장 골랐습니다. 이대로 신청하셔도 되고, ${good()}장이면 장면이 더 다양해집니다.` : n < good() && clips ? `${n}장 골랐습니다. 이대로 신청하셔도 됩니다. 사진이 적으면 글자, 배경, 움직임을 더 많이 쓰고, 사진에 안 보이는 쪽은 지어내지 않아요.` : `${n}장 골랐습니다.`;
 }
 async function put(at, files) {
   err.textContent = ''; btn.disabled = true; count.textContent = T('사진을 불러오고 있습니다.', 'Loading your photos.');
@@ -111,7 +119,7 @@ async function put(at, files) {
     let i = at; if (f !== files[0] || i < 0) i = shots.indexOf(null);
     if (i < 0) { err.textContent = T('사진은 60장까지 보낼 수 있습니다.', 'You can send up to 60 photos.'); break; }
     if (/^video\//.test(f.type) || /\.(mp4|mov)$/i.test(f.name)) {
-      const no = event() ? '행사 영상에는 사진만 넣을 수 있습니다.' : form.elements.product.value === 'detail10' ? '상세페이지에는 사진만 보낼 수 있습니다.' : !/\.(mp4|mov)$/i.test(f.name) ? T(`${f.name} 영상은 받을 수 없습니다. MP4나 MOV로 보내 주세요.`, `We cannot take ${f.name}. Please send MP4 or MOV.`) : f.size > 30 * 1048576 ? T(`${f.name} 영상이 30MB를 넘습니다. 더 짧게 잘라서 골라 주세요.`, `${f.name} is over 30 MB. Please trim it and choose it again.`) : shots.filter((s) => s?.clip).length >= 10 ? T('짧은 영상은 10개까지 보낼 수 있습니다.', 'You can send up to 10 clips.') : '';
+      const no = event() ? '행사 영상에는 사진만 넣을 수 있습니다.' : greet() ? '신년 인사에는 사진만 넣을 수 있습니다.' : form.elements.product.value === 'detail10' ? '상세페이지에는 사진만 보낼 수 있습니다.' : !/\.(mp4|mov)$/i.test(f.name) ? T(`${f.name} 영상은 받을 수 없습니다. MP4나 MOV로 보내 주세요.`, `We cannot take ${f.name}. Please send MP4 or MOV.`) : f.size > 30 * 1048576 ? T(`${f.name} 영상이 30MB를 넘습니다. 더 짧게 잘라서 골라 주세요.`, `${f.name} is over 30 MB. Please trim it and choose it again.`) : shots.filter((s) => s?.clip).length >= 10 ? T('짧은 영상은 10개까지 보낼 수 있습니다.', 'You can send up to 10 clips.') : '';
       if (no) err.textContent = no; else shots[i] = { blob: f, clip: true, url: URL.createObjectURL(f) };
       continue;
     }
@@ -139,6 +147,8 @@ form.addEventListener('submit', async (e) => {
   const bad = ev && !d.ev_date ? 'ev_date' : ev && first[d.product] && d.ev_date < first[d.product] ? 'ev_soon' : ev && !d.ev_names.trim() ? 'ev_names' : d.product !== 'detail10' && (own ? !px(w) || !px(h) : !d.size) ? 'size' : pics.length < m ? 'photos' : d.product_url && !/^https?:\/\/[^\s/]+\.\S+$/i.test(d.product_url) ? 'product_url' : !d.shop.trim() ? 'shop' : !/^\S+@\S+\.[a-z]{2,}$/i.test(d.email.trim()) ? 'email' : ['nogo', 'rights', 'agree'].find((x) => d[x] !== '1') || (!document.getElementById('waitok').hidden && d.wait_ok !== '1' ? 'wait' : '');
   if (bad) { err.textContent = bad === 'photos' ? T(`${ev ? '사진이' : '제품 사진이'} ${m - pics.length}장 더 필요해요.`, 'Please add at least one photo.') : SAY[bad]; (bad === 'size' ? (own ? form.elements.size_w : form.elements.size[0]) : bad === 'photos' ? slots.querySelector('.slot:not(.has) input') : form.elements[bad === 'wait' ? 'wait_ok' : bad === 'ev_soon' ? 'ev_date' : bad]).focus(); return; }
   if (!d.product.startsWith('film')) { delete d.extra; d.style = ''; }
+  if (greet() && pics.some((s) => s.clip)) { err.textContent = '신년 인사에는 사진만 보낼 수 있습니다. 영상이 든 칸을 사진으로 바꿔 주세요.'; return; }
+  if (greet()) { delete d.extra; d.refs = ''; d.size = '1080x1920'; }
   btn.disabled = true; btn.textContent = T('보내는 중', 'Sending');
   try {
     const r = await rpc('submit_order', { p: { ...d, lang: EN ? 'en' : 'ko', kinds: pics.map((s) => (s.clip ? 'v' : 'j')).join(''), files: pics.length, channel: q.get('from') || (src === 'ad' ? 'ad' : 'web'), src: sessionStorage.src, t: Math.round(performance.now() - born) } });
@@ -162,3 +172,4 @@ form.addEventListener('submit', async (e) => {
   } catch { err.textContent = T('인터넷 연결이 끊겼거나 접수 창구가 응답하지 않습니다. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.', 'The connection was lost or our server did not answer. What you wrote is still here, so please press again in a moment.'); }
   finally { btn.disabled = false; btn.textContent = T('신청하기', 'Send my request'); }
 });
+if (q.get('pick') === 'newyear') { form.elements.style.value = '신년 인사 가게용'; kind(); }
