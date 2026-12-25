@@ -58,7 +58,7 @@ const form = document.getElementById('f'), err = document.getElementById('err'),
 const slots = document.getElementById('slots'), count = document.getElementById('count');
 const NAMES = [T('앞', 'Front'), T('뒤', 'Back'), T('옆', 'Side'), T('가까이', 'Close-up'), T('사용하는 모습', 'In use')], shots = Array(60).fill(null);
 /* films start from one photo; GOOD = how many we suggest */
-const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40, event60: 15, event180: 40, event300: 60 }, LEAST = { detail10: 5, event60: 10, event180: 20, event300: 30 }, good = () => GOOD[form.elements.product.value] || 5, greet = () => form.elements.product.value === 'film15' && form.elements.style.value.startsWith('신년 인사'), need = () => (greet() && form.elements.style.value.endsWith('가족용') ? 3 : LEAST[form.elements.product.value] || 1), event = () => form.elements.product.value.startsWith('event'); let first = {}; let picked = false;
+const GOOD = { film15: 5, film45: 10, film120: 20, film180: 30, film300: 40, event60: 15, event180: 40, event300: 60 }, LEAST = { detail10: 5, event60: 10, event180: 20, event300: 30 }, good = () => GOOD[form.elements.product.value] || 5, greet = () => form.elements.product.value === 'film15' && form.elements.style.value.startsWith('신년 인사'), need = () => (greet() && !form.elements.style.value.endsWith('가게용') ? 3 : LEAST[form.elements.product.value] || 1), event = () => form.elements.product.value.startsWith('event'); let first = {}; let picked = false;
 
 const kind = () => {
   const p = form.elements.product.value, film = p.startsWith('film'), short = p === 'film15' || p === 'film45', E = (i) => document.getElementById(i), x = E('extra');
@@ -67,6 +67,7 @@ const kind = () => {
   const ev = event(), box = E('evbox');
   if (box) {
     box.hidden = !ev; E('urlbox').hidden = E('refbox').hidden = ev;
+    ['phint', 'wishhint'].forEach((i) => E(i)?.classList.remove('zh'));
     E('wishhint').textContent = ev ? '언제 어떻게 만났는지, 기억나는 여행, 꼭 넣을 말. 적어 주신 일만 자막으로 씁니다. 지어내지 않습니다.' : '크기, 들어 있는 것, 좋은 점, 빼고 싶은 말';
     if (ev && first[p]) { form.elements.ev_date.min = first[p]; E('evhint').textContent = `지금은 ${+first[p].slice(5, 7)}월 ${+first[p].slice(8, 10)}일 행사부터 됩니다. 더 급하면 카카오톡으로 물어봐 주세요.`; }
   }
@@ -82,7 +83,9 @@ const kind = () => {
     form.elements.size.value = '1080x1920'; E('sizebox').hidden = E('refbox').hidden = true; E('urlbox').hidden = home;
     E('plegend').textContent = home ? '가족 사진 3장이 필요합니다' : '가게나 상품 사진 1장부터 3장까지 넣습니다';
     E('phint').textContent = '메신저로 받은 사진은 작아져 있습니다. 휴대폰에 있는 원본을 골라 주세요.';
-    E('wishhint').textContent = home ? '받는 분, 보내는 사람, 인사말, 사진마다 짧은 한마디. 적어 주신 글자 그대로 넣습니다. 예: 할머니 할아버지께, 하린이 하윤이가' : '간판에 쓸 가게 이름, 인사말, 쉬는 날과 여는 시간, 문의 방법. 적어 주신 글자 그대로 넣습니다.';
+    const cn = form.elements.style.value.endsWith('중국어');
+    if (cn) { E('plegend').textContent = '가족 사진 3장이 필요합니다'; E('phint').textContent = '需要3张家人照片，请选手机里的原图。'; ['phint', 'wishhint'].forEach((i) => E(i).classList.add('zh')); E('wishhint').textContent = '请用中文写：收件人、寄件人、祝福语、每张照片的一句话。我们会照原样放进视频。'; }
+    else E('wishhint').textContent = home ? '받는 분, 보내는 사람, 인사말, 사진마다 짧은 한마디. 적어 주신 글자 그대로 넣습니다. 예: 할머니 할아버지께, 하린이 하윤이가' : '간판에 쓸 가게 이름, 인사말, 쉬는 날과 여는 시간, 문의 방법. 적어 주신 글자 그대로 넣습니다.';
   }
   E('own').hidden = form.elements.size.value !== 'own'; draw();
   queue();
@@ -172,4 +175,4 @@ form.addEventListener('submit', async (e) => {
   } catch { err.textContent = T('인터넷 연결이 끊겼거나 접수 창구가 응답하지 않습니다. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.', 'The connection was lost or our server did not answer. What you wrote is still here, so please press again in a moment.'); }
   finally { btn.disabled = false; btn.textContent = T('신청하기', 'Send my request'); }
 });
-if (q.get('pick') === 'newyear') { form.elements.style.value = '신년 인사 가게용'; kind(); }
+if (/^(newyear|zh)$/.test(q.get('pick')) && [...form.elements.style.options].some((o) => o.value.startsWith('신년 인사'))) { form.elements.style.value = q.get('pick') === 'zh' ? '신년 인사 중국어' : '신년 인사 가게용'; kind(); }
