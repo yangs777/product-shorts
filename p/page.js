@@ -72,15 +72,15 @@ const DAYS = { film15: 1, film45: 2, film120: 3, film180: 3, film300: 5, detail1
 const iso = (t) => md(+t.slice(5, 7), +t.slice(8, 10));
 const later = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t; };
 function summary(d) {
-  const film = d.product !== 'detail10', n = DAYS[d.product], e = d.event?.date && d.event, last = e && new Date(new Date(`${e.date}T12:00:00`) - (n + 2) * 864e5), row = (a, ...b) => el('div', {}, el('dt', {}, a), el('dd', {}, ...b));
+  const film = d.product !== 'detail10', times = d.limit === 1 ? '한 번' : '두 번', n = DAYS[d.product], e = d.event?.date && d.event, last = e && new Date(new Date(`${e.date}T12:00:00`) - (n + 2) * 864e5), row = (a, ...b) => el('div', {}, el('dt', {}, a), el('dd', {}, ...b));
   return el('dl', { className: 'terms sumup' },
     row(T('만들 것', 'You get'), film ? T(`${WHAT[d.product]} 1편${d.size ? `, ${sizeKo(d.size)}` : ''}`, `One ${WHAT[d.product]}, ${sizeKo(d.size)}`) : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
     ...(e ? [row('행사', `${e.kind}, ${iso(e.date)}`), row('나올 이름', e.names), ...(e.place ? [row('시간과 장소', e.place)] : []), row('노래', e.song || '저희가 골라 드립니다')] : []),
     row(T('금액', 'Price'), el('b', {}, won(d.price))),
-    row(T('고칠 수 있는 것', 'Changes'), e ? '글자, 사진, 음악, 장면 순서를 2번까지 고칩니다. 이름과 날짜를 저희가 잘못 넣었으면 횟수에 넣지 않습니다.' : film ? T('글자, 사진, 색, 음악, 장면 순서를 2번까지 고칩니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.', 'Two rounds: text, photos, colors, music and the order of the scenes. A different product or a different style is a new order.') : '글자, 사진, 색, 배치를 2번까지 고칩니다. 다른 제품으로 바꾸면 새 주문입니다.', d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
+    row(T('고칠 수 있는 것', 'Changes'), e ? `글자, 사진, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 이름과 날짜를 저희가 잘못 넣었으면 횟수에 넣지 않습니다.` : film ? T(`글자, 사진, 색, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.`, 'Two rounds: text, photos, colors, music and the order of the scenes. A different product or a different style is a new order.') : `글자, 사진, 색, 배치를 ${times} 고칠 수 있습니다. 다른 제품으로 바꾸면 새 주문입니다.`, d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
     row(T('미리보기 날짜', 'Preview'), d.wait?.queue ? T(`예상 ${iso(d.wait.new[d.product].preview)}. 순서가 되어 만들기 시작하면 늦어도 ${n}일 안에 보내 드립니다.`, `Expected ${iso(d.wait.new[d.product].preview)}. Once we start on your video, it takes ${n * 24} hours at most.`) : T(`입금을 확인하고 늦어도 ${n}일 안. 오늘 확인되면 ${day(later(n))}까지입니다. 주말도 똑같이 셉니다.`, `Within ${n * 24} hours after we confirm your payment. Weekends count too.`)),
     row(T('들어 있지 않은 것', 'Not included'), T('촬영, 모델, 성우 목소리, 채널에 대신 올리는 일. ', 'Filming, models, voice actors, posting on your channels. '), el('a', { href: '../#nogo', target: '_blank' }, T('받지 않는 작업 보기', 'Work we do not take'))),
-    row(T('환불', 'Refunds'), T('만들기 시작하기 전에는 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 2번까지 고쳐 드립니다.', 'A full refund until we start. After the preview is sent there is no refund, but two rounds of changes.')),
+    row(T('환불', 'Refunds'), T(`만들기 시작하기 전에는 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 ${times} 고쳐 드립니다.`, 'A full refund until we start. After the preview is sent there is no refund, but two rounds of changes.')),
     row(T('입금 기한', 'Pay within'), T(`확정하고 3일입니다. 지나면 맡아 둔 자리를 풉니다.${e ? ` 행사일에 맞추려면 늦어도 ${day(last)}까지 입금해 주셔야 합니다.` : ''}`, '3 days after you approve. After that we release your place.')));
 }
 
