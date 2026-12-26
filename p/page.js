@@ -4,7 +4,7 @@ const rpc = (n, b) => fetch(`${API}/rest/v1/rpc/${n}`, { method: 'POST', headers
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [a, v] of Object.entries(attrs)) a in e && a !== 'list' ? (e[a] = v) : e.setAttribute(a, v); e.append(...kids); return e; };
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), md = (m, d) => T(`${m}월 ${d}일`, `${MON[m - 1]} ${d}`);
 const won = (n) => T(n.toLocaleString('ko-KR') + '원', '$' + n), day = (t) => { const d = new Date(t); return md(d.getMonth() + 1, d.getDate()); };
-const WHAT = { film15: T('쇼핑 쇼츠 15초', '15-second video'), film45: T('쇼핑 쇼츠 45초', '45-second video'), film120: T('상품 영상 2분', '2-minute video'), film180: T('상품 영상 3분', '3-minute video'), film300: T('상품 영상 5분', '5-minute video'), detail10: '상세페이지 그림 10장', story3d: '3D 이야기', event60: '행사 영상 1분', event180: '행사 영상 3분', event300: '행사 영상 5분' };
+const WHAT = { film15: T('쇼핑 쇼츠 15초', '15-second video'), film45: T('쇼핑 쇼츠 45초', '45-second video'), film120: T('상품 영상 2분', '2-minute video'), film180: T('상품 영상 3분', '3-minute video'), film300: T('상품 영상 5분', '5-minute video'), detail10: '상세페이지 그림 10장', story3d: '3D 이야기', event60: '행사 영상 1분', event180: '행사 영상 3분', event300: '행사 영상 5분', tale60: '우리 이야기 영화 1분', tale180: '우리 이야기 영화 3분' }, tale = (d) => d.product.startsWith('tale');
 const SHAPE = { '1080x1920': T('세로 9:16', 'vertical 9:16'), '1920x1080': T('가로 16:9', 'widescreen 16:9'), '1080x1080': T('정사각 1:1', 'square 1:1') }, sizeKo = (s) => `${SHAPE[s] || T('직접 정한 크기', 'your own size')} (${s.replace('x', '×')})`;
 const STEPS = T(['접수', '그림 보기', '입금', '미리보기', '받기'], ['Request', 'Scenes', 'Payment', 'Preview', 'Done']), AT = { new: 0, taken: 0, story: 1, story_fix: 1, await_pay: 2, paid: 3, draft: 3, revision: 3, confirmed: 4, done: 4, closed: 5 };
 const say = (h, s = '') => { $('h').textContent = h; $('s').textContent = s; };
@@ -68,7 +68,7 @@ function joined(urls, name) {
 }
 
 /* everything agreed on, right above the button. DAYS: same as config.json, weekends count */
-const DAYS = { film15: 1, film45: 2, film120: 3, film180: 3, film300: 5, detail10: 2, story3d: 7, event60: 2, event180: 3, event300: 5 };
+const DAYS = { film15: 1, film45: 2, film120: 3, film180: 3, film300: 5, detail10: 2, story3d: 7, event60: 2, event180: 3, event300: 5, tale60: 3, tale180: 5 };
 const iso = (t) => md(+t.slice(5, 7), +t.slice(8, 10));
 const later = (n) => { const t = new Date(); t.setDate(t.getDate() + n); return t; };
 function summary(d) {
@@ -76,10 +76,11 @@ function summary(d) {
   return el('dl', { className: 'terms sumup' },
     row(T('만들 것', 'You get'), film ? T(`${WHAT[d.product]} 1편${d.size ? `, ${sizeKo(d.size)}` : ''}`, `One ${WHAT[d.product]}, ${sizeKo(d.size)}`) : `${WHAT[d.product]} (가로 780픽셀)`, d.extra ? ', 상세페이지 그림 5장 무료' : ''),
     ...(e ? [row('행사', `${e.kind}, ${iso(e.date)}`), row('나올 이름', e.names), ...(e.place ? [row('시간과 장소', e.place)] : []), row('노래', e.song || '저희가 골라 드립니다')] : []),
+    ...(tale(d) ? [row('함께 드리는 것', '제목이 들어간 포스터 그림 1장'), ...(d.event?.need ? [row('필요한 날', iso(d.event.need))] : [])] : []),
     row(T('금액', 'Price'), el('b', {}, won(d.price))),
-    row(T('고칠 수 있는 것', 'Changes'), e ? `글자, 사진, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 이름과 날짜를 저희가 잘못 넣었으면 횟수에 넣지 않습니다.` : film ? T(`글자, 사진, 색, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.`, 'Two rounds: text, photos, colors, music and the order of the scenes. A different product or a different style is a new order.') : `글자, 사진, 색, 배치를 ${times} 고칠 수 있습니다. 다른 제품으로 바꾸면 새 주문입니다.`, d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
+    row(T('고칠 수 있는 것', 'Changes'), e ? `글자, 사진, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 이름과 날짜를 저희가 잘못 넣었으면 횟수에 넣지 않습니다.` : tale(d) ? `글자, 음악, 장면 순서와 그림 ${d.product === 'tale60' ? 3 : 5}장까지 ${times} 고칠 수 있습니다. 이름이나 글자를 저희가 잘못 넣었으면 횟수에 넣지 않습니다. 이야기를 새로 바꾸면 새 주문입니다.` : film ? T(`글자, 사진, 색, 음악, 장면 순서를 ${times} 고칠 수 있습니다. 다른 제품이나 다른 영상 종류로 바꾸면 새 주문입니다.`, 'Two rounds: text, photos, colors, music and the order of the scenes. A different product or a different style is a new order.') : `글자, 사진, 색, 배치를 ${times} 고칠 수 있습니다. 다른 제품으로 바꾸면 새 주문입니다.`, d.extra ? ' 무료 그림 5장은 수정이 없습니다.' : ''),
     row(T('미리보기 날짜', 'Preview'), d.wait?.queue ? T(`예상 ${iso(d.wait.new[d.product].preview)}. 순서가 되어 만들기 시작하면 늦어도 ${n}일 안에 보내 드립니다.`, `Expected ${iso(d.wait.new[d.product].preview)}. Once we start on your video, it takes ${n * 24} hours at most.`) : T(`입금을 확인하고 늦어도 ${n}일 안. 오늘 확인되면 ${day(later(n))}까지입니다. 주말도 똑같이 셉니다.`, `Within ${n * 24} hours after we confirm your payment. Weekends count too.`)),
-    row(T('들어 있지 않은 것', 'Not included'), T('촬영, 모델, 성우 목소리, 채널에 대신 올리는 일. ', 'Filming, models, voice actors, posting on your channels. '), el('a', { href: '../#nogo', target: '_blank' }, T('받지 않는 작업 보기', 'Work we do not take'))),
+    row(T('들어 있지 않은 것', 'Not included'), tale(d) ? '목소리, 인물이 직접 걷거나 말하는 움직임, 인쇄. ' : T('촬영, 모델, 성우 목소리, 채널에 대신 올리는 일. ', 'Filming, models, voice actors, posting on your channels. '), el('a', { href: '../#nogo', target: '_blank' }, T('받지 않는 작업 보기', 'Work we do not take'))),
     row(T('환불', 'Refunds'), T(`만들기 시작하기 전에는 모두 돌려 드립니다. 미리보기를 보낸 뒤에는 돌려 드리는 대신 ${times} 고쳐 드립니다.`, 'A full refund until we start. After the preview is sent there is no refund, but two rounds of changes.')),
     row(T('입금 기한', 'Pay within'), T(`확정하고 3일입니다. 지나면 맡아 둔 자리를 풉니다.${e ? ` 행사일에 맞추려면 늦어도 ${day(last)}까지 입금해 주셔야 합니다.` : ''}`, '3 days after you approve. After that we release your place.')));
 }
@@ -92,14 +93,14 @@ function waiting(l, fix) {
 }
 
 const VIEW = {
-  new: () => say(T('접수됐어요', 'We got your request'), T('사진을 보고 있습니다. 장면 그림이 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.', 'We are looking at your photos. You get a mail when your scenes are ready. There is nothing to pay yet.')),
+  new: (d) => say(T('접수됐어요', 'We got your request'), d && tale(d) ? '적어 주신 이야기를 읽고 있습니다. 주인공 그림과 포스터가 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.' : T('사진을 보고 있습니다. 장면 그림이 준비되면 메일로 알려 드립니다. 아직 내실 돈은 없습니다.', 'We are looking at your photos. You get a mail when your scenes are ready. There is nothing to pay yet.')),
   taken(d) {
-    if (!d.ask) return VIEW.new();
+    if (!d.ask) return VIEW.new(d);
     say(T('사진이 조금 더 필요합니다', 'We need a few more photos'), T('장면 그림을 만들기 전에 아래 사진을 올려 주세요. 아직 내실 돈은 없습니다.', 'Please add these photos before we draw your scenes. There is nothing to pay yet.'));
     return [el('ul', { className: 'memo asklist' }, ...d.ask.map((x) => el('li', {}, x))), fixForm('photos', '', null, true)];
   },
   story(d) {
-    say(T('이렇게 만들려고 합니다', 'This is how your video could look'), T('그림과 문구를 보고 골라 주세요. 여기까지는 무료입니다.', 'Look at the pictures and the text, then choose. Everything up to here is free.'));
+    say(T('이렇게 만들려고 합니다', 'This is how your video could look'), tale(d) ? '주인공 그림과 포스터, 아래 장면 목록을 보고 골라 주세요. 여기까지는 무료입니다.' : T('그림과 문구를 보고 골라 주세요. 여기까지는 무료입니다.', 'Look at the pictures and the text, then choose. Everything up to here is free.'));
     const st = d.story, b = [el('ol', { className: 'scenes' }, ...st.scenes.map((x, i) => el('li', {}, el('img', { src: x.img, alt: T(`${i + 1}번째 장면`, `Scene ${i + 1}`) }), el('p', {}, x.text))))];
     if (st.note) b.push(el('p', { className: 'memo' }, st.note));
     if (d.price) b.push(okForm('story_ok', T('이대로 만들어 주세요', 'Make it like this'), [el('h2', {}, T('확정하기 전에 확인해 주세요', 'Please check before you approve')), summary(d),
@@ -148,7 +149,7 @@ const VIEW = {
     const f = d.final;
     if (d.delivery === 'kakao') return say('카카오톡으로 보내 드렸습니다', '파일을 꼭 저장해 주세요. 놓치셨으면 30일 안에 한 번 다시 드립니다.');
     say(T('원본이 준비됐습니다', 'Your video is ready'), T(`${day(f.until)}에 지웁니다. 그 전에 꼭 저장해 주세요.`, `We delete it on ${day(f.until)}. Please save it before then.`)); const parts = Array.isArray(f.v) && f.v, [b] = media(parts ? { ...f, v: null } : f, true), n = (u, x) => `${u}&download=${encodeURIComponent(`shorts-${d.no}${x}`)}`;
-    const links = [...(parts ? [joined(parts, `shorts-${d.no}.mp4`)] : f.v ? [el('a', { className: 'go get', href: n(f.v, '.mp4') }, T('영상 내려받기', 'Download the video'))] : []), ...(f.imgs || []).map((u, i) => el('a', { className: 'pick', href: n(u, `-${String(i + 1).padStart(2, '0')}.jpg`) }, `그림 ${i + 1} 내려받기`))];
+    const links = [...(parts ? [joined(parts, `shorts-${d.no}.mp4`)] : f.v ? [el('a', { className: 'go get', href: n(f.v, '.mp4') }, T('영상 내려받기', 'Download the video'))] : []), ...(f.imgs || []).map((u, i) => el('a', { className: 'pick', href: n(u, `-${String(i + 1).padStart(2, '0')}.jpg`) }, tale(d) ? '포스터 내려받기' : `그림 ${i + 1} 내려받기`))];
     return [el('div', { className: 'links' }, ...links), ...b];
   },
   closed: () => say(T('파일을 지웠습니다', 'Your files are deleted'), T('약속한 날짜가 지나 원본을 지웠습니다. 놓치셨으면 받은 메일에 답장해 주세요. 30일 안에 한 번 다시 드립니다.', 'The date we told you has passed, so we deleted the video. If you missed it, reply to our mail. We send it once more within 30 days.')),
