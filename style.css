@@ -347,4 +347,5 @@ button.card{cursor:pointer}
 @media (max-width:560px){.offers>.films{padding-inline:16px;min-width:0}.films .tbl td,.films .tbl th{padding-right:10px;font-size:15px}.films .tbl td:last-child,.films .tbl th:last-child{padding-right:0}}
 
 .zh,.zh button,.zh summary{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+@media (min-width:820px) and (max-width:1099px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}html:not(.en) .hero h1{font-size:4.9vw}}
 .zh{word-break:normal;line-break:strict;overflow-wrap:break-word}.zh h1,.zh td:first-child,.zh th{word-break:keep-all}.zh .tbl td:first-child{min-width:5.2em}
