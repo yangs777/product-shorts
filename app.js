@@ -197,3 +197,5 @@ form.addEventListener('submit', async (e) => {
 });
 if (/^(newyear|zh)$/.test(q.get('pick')) && [...form.elements.style.options].some((o) => o.value.startsWith('신년 인사'))) { form.elements.style.value = q.get('pick') === 'zh' ? '신년 인사 중국어' : '신년 인사 가게용'; kind(); }
 if (q.get('pick') === 'story' && [...form.elements.product].some((r) => r.value === 'tale60')) { form.elements.product.value = 'tale60'; kind(); }
+const EV = { wedding: '결혼식', propose: '프로포즈', dol: '돌잔치', chilsun: '환갑·칠순' }[q.get('pick')];
+if (EV && form.elements.ev_kind) { form.elements.product.value = 'event180'; form.elements.ev_kind.value = EV; kind(); const all = [...form.elements.product], ev = all.filter((r) => r.value.startsWith('event')).map((r) => r.closest('label')); all[0].closest('label').before(...ev); }
