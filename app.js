@@ -32,7 +32,7 @@ document.querySelectorAll('.scr').forEach((f) => {
 /* where the visit came from: counted per day and search word, nothing about the person */
 const q = new URLSearchParams(location.search), host = document.referrer && new URL(document.referrer).hostname;
 const src = q.get('from') || (q.get('n_media') ? 'ad' : '') || q.get('utm_source') || (host && host !== location.hostname ? host : '') || 'direct', kw = q.get('n_query') || q.get('n_keyword') || q.get('utm_term') || '';
-if (!sessionStorage.src) { sessionStorage.src = src + (kw ? ' | ' + kw : ''); rpc('hit', { src, kw }).catch(() => {}); }
+if (!sessionStorage.src) { sessionStorage.src = src + (kw ? ' | ' + kw : ''); if (!navigator.webdriver) rpc('hit', { src, kw }).catch(() => {}); }
 
 /* order queue: shown and agreed to before ordering, text comes from the shop's own order list */
 let wait = null;
